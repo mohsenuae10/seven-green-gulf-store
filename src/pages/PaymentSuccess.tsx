@@ -7,6 +7,7 @@ import { CONTACT_INFO } from "@/config/contact";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { trackGoogleAdsConversion } from "@/lib/googleAds";
 import { trackPurchase } from "@/lib/metaPixel";
 import { useCart } from "@/contexts/CartContext";
 import { useLangPath } from "@/hooks/useLanguage";
@@ -122,16 +123,11 @@ const PaymentSuccess = () => {
       conversionTracked = true;
       markPurchaseTracked(order.id);
       console.log("[PaymentSuccess] proceeding to fire Purchase for order:", order.id, "amount:", order.total_amount, order.currency);
-      // Google Ads Purchase Conversion Event
-      // NOTE: استبدل 'XXXXXX' بالـ Conversion ID من Google Ads
-      if (typeof window.gtag !== 'undefined') {
-        window.gtag('event', 'conversion', {
-          'send_to': 'AW-17646380077/XXXXXX',
-          'value': order.total_amount,
-          'currency': order.currency,
-          'transaction_id': order.id,
-        });
-      }
+      trackGoogleAdsConversion("purchase", {
+        value: order.total_amount,
+        currency: order.currency,
+        transaction_id: order.id,
+      });
       // Meta Pixel Purchase Conversion Event — only fires once the order is
       // confirmed paid, using the order's real settlement amount/currency.
       trackPurchase({

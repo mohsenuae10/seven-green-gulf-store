@@ -5,6 +5,7 @@ import { PriceDisplay } from "@/components/PriceDisplay";
 import { Button } from "@/components/ui/button";
 import { ShoppingCart, X, Plus, Minus, Trash2, ShoppingBag } from "lucide-react";
 import LangLink from "@/components/LangLink";
+import { imageFallback, imageProps } from "@/lib/image";
 import { useState, useEffect } from "react";
 
 const CartDrawer = () => {
@@ -43,11 +44,11 @@ const CartDrawer = () => {
       {mounted && (
       <div
         className={`
-          fixed top-0 z-50 h-full w-full max-w-sm bg-white shadow-2xl
+          fixed top-0 z-50 h-full w-full max-w-sm bg-white
           flex flex-col transition-transform duration-300
           ${language === 'ar' ? 'left-0' : 'right-0'}
           ${open
-            ? 'translate-x-0'
+            ? 'translate-x-0 shadow-2xl'
             : language === 'ar' ? '-translate-x-full' : 'translate-x-full'
           }
         `}
@@ -91,10 +92,10 @@ const CartDrawer = () => {
             items.map(item => (
               <div key={item.productId} className="flex gap-3 bg-gray-50 rounded-xl p-3">
                 <img
-                  src={item.image}
+                  {...imageProps(item.image, [160], "64px")}
                   alt={language === 'ar' ? item.name : item.nameEn}
                   className="w-16 h-16 object-cover rounded-lg shrink-0 bg-white"
-                  onError={(e) => { e.currentTarget.src = "/images/sevengreen-logo.webp"; }}
+                  onError={imageFallback(item.image)}
                 />
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-sm text-gray-900 line-clamp-2 leading-tight">

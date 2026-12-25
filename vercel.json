@@ -1,25 +1,51 @@
 {
-  "routes": [
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "images": {
+    "sizes": [160, 384, 640, 828, 1200],
+    "qualities": [75],
+    "formats": ["image/avif", "image/webp"],
+    "minimumCacheTTL": 2678400,
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "dnvchztawygtkdddsiwn.supabase.co",
+        "pathname": "/storage/v1/object/public/**"
+      }
+    ]
+  },
+  "redirects": [
+    { "source": "/product/47a281f0-2e17-4e15-831d-df124462c924", "destination": "/product/seven-green-soap", "permanent": true },
+    { "source": "/product/6d3e3733-cd60-4b38-b907-a896844f0ed3", "destination": "/product/seven-green-shampoo", "permanent": true },
+    { "source": "/ar/product/47a281f0-2e17-4e15-831d-df124462c924", "destination": "/ar/product/seven-green-soap", "permanent": true },
+    { "source": "/ar/product/6d3e3733-cd60-4b38-b907-a896844f0ed3", "destination": "/ar/product/seven-green-shampoo", "permanent": true },
+    { "source": "/product", "destination": "/products", "permanent": true },
+    { "source": "/product-details", "destination": "/products", "permanent": true },
+    { "source": "/ar/product", "destination": "/ar/products", "permanent": true },
+    { "source": "/ar/product-details", "destination": "/ar/products", "permanent": true },
+    { "source": "/en", "destination": "/", "permanent": true },
+    { "source": "/en/:path*", "destination": "/:path*", "permanent": true },
+    { "source": "/sitemaps.xml", "destination": "/sitemap.xml", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/product/:id", "destination": "/app" },
+    { "source": "/ar/product/:id", "destination": "/app" }
+  ],
+  "headers": [
     {
-      "src": "/sitemap.xml",
-      "dest": "/sitemap.xml",
-      "headers": { "Content-Type": "application/xml; charset=utf-8" }
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
-      "src": "/robots.txt",
-      "dest": "/robots.txt",
-      "headers": { "Content-Type": "text/plain; charset=utf-8" }
-    },
-    {
-      "src": "/manifest.json",
-      "dest": "/manifest.json",
-      "headers": { "Content-Type": "application/manifest+json; charset=utf-8" }
-    },
-    {
-      "src": "/humans.txt",
-      "dest": "/humans.txt"
-    },
-    { "handle": "filesystem" },
-    { "src": "/(.*)", "dest": "/index.html" }
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+      ]
+    }
   ]
 }

@@ -54,6 +54,8 @@ const detectCurrency = (): Currency => {
 };
 
 const initialCurrency = (): Currency => {
+  // Static pages are written at build time: prices there are in the store currency.
+  if (typeof window === 'undefined') return 'SAR';
   // Prices, orders and revenue are stored in SAR: the admin panel never converts them.
   if (window.location.pathname.startsWith('/admin')) return 'SAR';
   try {

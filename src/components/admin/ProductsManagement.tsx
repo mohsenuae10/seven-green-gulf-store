@@ -161,13 +161,15 @@ export function ProductsManagement() {
     try {
       const section = `product_${productId}`;
       const { data: existing } = await supabase
-        .from("site_content").select("id").eq("section", section).maybeSingle();
+        .from("site_content").select("id, content").eq("section", section).maybeSingle();
 
       const payload = {
         section,
         title: `محتوى المنتج`,
         description: "",
         content: {
+          // Keep saved fields that this form does not show (e.g. the English lists under "en").
+          ...((existing?.content as Record<string, unknown> | undefined) ?? {}),
           nameEn:        content.nameEn.trim(),
           descriptionEn: content.descriptionEn.trim(),
           contentImages: content.contentImages.filter(u => u?.trim()),

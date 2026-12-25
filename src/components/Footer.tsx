@@ -1,27 +1,21 @@
-import { Facebook, Twitter, Mail, Instagram } from "lucide-react";
+import { Mail } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import LangLink from "@/components/LangLink";
+import { navLabel } from "@/content/pages";
 
 const Footer = () => {
   const { language } = useLanguage();
   const currentYear = new Date().getFullYear();
 
   const quickLinks = [
-    { to: "/",           labelAr: "الرئيسية",        labelEn: "Home" },
-    { to: "/products",   labelAr: "المنتجات",         labelEn: "Products" },
-    { to: "/benefits",   labelAr: "الفوائد",          labelEn: "Benefits" },
-    { to: "/ingredients",labelAr: "المكونات",         labelEn: "Ingredients" },
-    { to: "/how-to-use", labelAr: "طريقة الاستخدام", labelEn: "How to Use" },
-    { to: "/faq",        labelAr: "الأسئلة الشائعة", labelEn: "FAQ" },
-    { to: "/about",      labelAr: "من نحن",           labelEn: "About" },
-    { to: "/reviews",    labelAr: "آراء العملاء",     labelEn: "Reviews" },
-    { to: "/compare",    labelAr: "المقارنة",         labelEn: "Compare" },
+    "/", "/products", "/how-to-use", "/ingredients", "/benefits",
+    "/original-vs-fake", "/compare", "/reviews", "/faq", "/about",
   ];
 
   return (
     <footer className="bg-secondary border-t border-border mt-20">
       <div className="container mx-auto px-4 py-12 lg:py-16">
-        <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
+        <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-12 ${language === 'ar' ? 'text-right' : 'text-left'}`}>
 
           {/* Logo */}
           <div className="space-y-4">
@@ -29,6 +23,9 @@ const Footer = () => {
               <img
                 src="/images/sevengreen-logo.webp"
                 alt="Seven Green"
+                width={64}
+                height={64}
+                loading="lazy"
                 className="h-16 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
                 onError={e => { e.currentTarget.style.display = 'none'; }}
               />
@@ -37,15 +34,15 @@ const Footer = () => {
                   SEVEN GREEN
                 </span>
                 <span className="text-sm font-semibold tracking-wider text-green-700"
-                  style={{ fontFamily: "'Noto Sans SC', 'PingFang SC', sans-serif" }}>
+                  style={{ fontFamily: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" }}>
                   七绿 · Qī Lǜ
                 </span>
               </div>
             </LangLink>
             <p className="text-muted-foreground text-sm leading-relaxed">
               {language === 'ar'
-                ? 'صابونة طبيعية 100% من أوراق السرو ونبات الأوسمان. الحل الطبيعي لعلاج تساقط الشعر.'
-                : '100% natural soap from cypress and rosemary. The natural solution for hair loss.'}
+                ? 'متجر سفن جرين: صابونة الشعر المثلثة والشامبو السائل بورق السرو الشرقي وعشبة الأوسمان، مع شحن مجاني.'
+                : 'Seven Green store: the triangular shampoo bar and the liquid shampoo with Platycladus leaf and usman grass, with free shipping.'}
             </p>
           </div>
 
@@ -56,12 +53,12 @@ const Footer = () => {
             </h3>
             <ul className="space-y-2">
               {quickLinks.map(link => (
-                <li key={link.to}>
+                <li key={link}>
                   <LangLink
-                    to={link.to}
+                    to={link}
                     className="text-muted-foreground hover:text-primary transition-all duration-300 text-sm relative group"
                   >
-                    {language === 'ar' ? link.labelAr : link.labelEn}
+                    {navLabel(link, language)}
                     <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-primary transition-all duration-300 group-hover:w-full" />
                   </LangLink>
                 </li>
@@ -83,26 +80,6 @@ const Footer = () => {
                 </a>
               </li>
             </ul>
-          </div>
-
-          {/* Social Media */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-bold text-foreground">
-              {language === 'ar' ? 'تابعنا' : 'Follow Us'}
-            </h3>
-            <div className="flex gap-4">
-              {[
-                { href: "https://www.instagram.com/sevengreen", icon: Instagram, label: "Instagram" },
-                { href: "https://www.facebook.com/sevengreen",  icon: Facebook,  label: "Facebook" },
-                { href: "https://twitter.com/sevengreen",       icon: Twitter,   label: "Twitter" },
-              ].map(s => (
-                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-primary transition-all duration-300 hover:scale-110"
-                  aria-label={s.label}>
-                  <s.icon className="w-6 h-6" />
-                </a>
-              ))}
-            </div>
           </div>
         </div>
 

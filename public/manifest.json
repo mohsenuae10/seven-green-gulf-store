@@ -1,35 +1,28 @@
 {
   "name": "سفن جرين Seven Green",
   "short_name": "سفن جرين",
-  "description": "صابون سيفن جرين الطبيعي من أوراق السرو ونبات الأوسمان لمنع تساقط الشعر والتحكم في الزيوت",
+  "description": "متجر سفن جرين: صابونة الشعر المثلثة والشامبو السائل",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#4f7942",
   "theme_color": "#4f7942",
   "orientation": "portrait-primary",
-  "categories": ["health", "beauty", "shopping"],
+  "categories": [
+    "beauty",
+    "shopping"
+  ],
   "lang": "ar",
   "dir": "rtl",
   "icons": [
     {
-      "src": "/lovable-uploads/seven-green-icon.png",
+      "src": "/images/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/png"
     },
     {
-      "src": "/lovable-uploads/seven-green-icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "/lovable-uploads/seven-green-icon.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide"
+      "src": "/images/seven-green-icon.png",
+      "sizes": "320x320",
+      "type": "image/png"
     }
   ]
 }

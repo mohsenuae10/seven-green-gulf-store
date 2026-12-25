@@ -26,7 +26,7 @@ const TrustBadges = () => {
     {
       icon: Award,
       title: "جودة مضمونة",
-      description: "منتج أصلي 100%",
+      description: "منتج أصلي",
       color: "from-amber-500 to-orange-600"
     },
     {
@@ -37,7 +37,7 @@ const TrustBadges = () => {
     },
     {
       icon: Headphones,
-      title: "دعم 24/7",
+      title: "دعم العملاء",
       description: "نحن هنا لمساعدتك",
       color: "from-indigo-500 to-violet-600"
     }
@@ -57,7 +57,7 @@ const TrustBadges = () => {
     {
       icon: Award,
       title: "Quality Guaranteed",
-      description: "100% Original Product",
+      description: "Original product",
       color: "from-amber-500 to-orange-600"
     },
     {
@@ -68,7 +68,7 @@ const TrustBadges = () => {
     },
     {
       icon: Headphones,
-      title: "24/7 Support",
+      title: "Customer support",
       description: "We're here to help",
       color: "from-indigo-500 to-violet-600"
     }

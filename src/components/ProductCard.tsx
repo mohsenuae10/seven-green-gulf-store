@@ -1,5 +1,5 @@
 import LangLink from "@/components/LangLink";
-import { ShoppingCart, Eye, Star, Zap, Minus, Plus, Trash2, Truck } from "lucide-react";
+import { ShoppingCart, Eye, Zap, Minus, Plus, Trash2, Truck } from "lucide-react";
 import { useStoreTheme } from "@/hooks/useStoreTheme";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,8 @@ import { useCurrency } from "@/hooks/useCurrency";
 import { PriceDisplay } from "@/components/PriceDisplay";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
+import { imageFallback, imageProps } from "@/lib/image";
+import { productPath } from "@/seo/config";
 
 interface ProductCardProps {
   id: string;
@@ -73,13 +75,14 @@ const ProductCard = ({ id, name, nameEn, price, image, description, stockQuantit
 
     return (
       <div className="bg-white rounded-2xl border border-[#E3EADF] overflow-hidden flex flex-col">
-        <LangLink to={`/product/${id}`} className="relative block aspect-square bg-[#E9F0E6]">
+        <LangLink to={productPath(id)} className="relative block aspect-square bg-[#E9F0E6]">
           <img
-            src={image || "/images/sevengreen-logo.webp"}
+            {...imageProps(image || "/images/sevengreen-logo.webp", [384, 640], "(max-width: 640px) 50vw, 300px")}
             alt={displayName}
+            width={384}
+            height={384}
             className="w-full h-full object-cover"
-            loading="lazy"
-            onError={(e) => { e.currentTarget.src = "/images/sevengreen-logo.webp"; }}
+            onError={imageFallback(image)}
           />
           <span className="absolute top-2 start-2 inline-flex items-center gap-1 bg-white/95 text-[#2F6B2A] text-[11px] font-bold px-2 py-0.5 rounded-full">
             <Truck className="w-3 h-3" />
@@ -95,7 +98,7 @@ const ProductCard = ({ id, name, nameEn, price, image, description, stockQuantit
         </LangLink>
 
         <div className="flex flex-col flex-1 p-3 gap-1.5">
-          <LangLink to={`/product/${id}`}>
+          <LangLink to={productPath(id)}>
             <h3 className="text-sm font-bold text-gray-900 leading-snug line-clamp-2 min-h-[2.6em]">{displayName}</h3>
           </LangLink>
           {description && <p className="text-xs text-[#5B6656] line-clamp-1">{description}</p>}
@@ -128,6 +131,7 @@ const ProductCard = ({ id, name, nameEn, price, image, description, stockQuantit
           ) : (
             <Button
               onClick={add}
+              data-early={`add:${id}`}
               disabled={!inStock}
               className="h-11 rounded-xl gap-1.5 text-sm font-extrabold bg-primary hover:bg-primary/90 text-white"
             >
@@ -143,13 +147,15 @@ const ProductCard = ({ id, name, nameEn, price, image, description, stockQuantit
   return (
     <div className="group relative bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden flex flex-col" onClick={() => {}}>
       {/* Image */}
-      <LangLink to={`/product/${id}`} className="block relative overflow-hidden bg-gray-50">
+      <LangLink to={productPath(id)} className="block relative overflow-hidden bg-gray-50">
         <div className="aspect-square">
           <img
-            src={image || "/images/sevengreen-logo.webp"}
+            {...imageProps(image || "/images/sevengreen-logo.webp", [384, 640], "(max-width: 640px) 50vw, 300px")}
             alt={displayName}
+            width={384}
+            height={384}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            onError={(e) => { e.currentTarget.src = "/images/sevengreen-logo.webp"; }}
+            onError={imageFallback(image)}
           />
         </div>
         {/* Out of stock badge */}
@@ -163,7 +169,7 @@ const ProductCard = ({ id, name, nameEn, price, image, description, stockQuantit
         {/* Quick view overlay */}
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
           <LangLink
-            to={`/product/${id}`}
+            to={productPath(id)}
             className="bg-white text-primary rounded-full px-4 py-1.5 text-sm font-medium flex items-center gap-1.5 shadow"
             onClick={e => e.stopPropagation()}
           >
@@ -175,16 +181,8 @@ const ProductCard = ({ id, name, nameEn, price, image, description, stockQuantit
 
       {/* Content */}
       <div className="flex flex-col flex-1 p-4 gap-3">
-        {/* Rating */}
-        <div className="flex items-center gap-1">
-          {[1,2,3,4,5].map(s => (
-            <Star key={s} className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
-          ))}
-          <span className="text-xs text-gray-400 ml-1">5.0</span>
-        </div>
-
         {/* Name */}
-        <LangLink to={`/product/${id}`}>
+        <LangLink to={productPath(id)}>
           <h3 className="font-bold text-gray-900 leading-snug hover:text-primary transition-colors line-clamp-2">
             {displayName}
           </h3>

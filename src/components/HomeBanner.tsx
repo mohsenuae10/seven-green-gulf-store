@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import LangLink from "@/components/LangLink";
+import { useStorefront } from "@/data/storefront";
 import { useLanguage } from "@/hooks/useLanguage";
+import { imageFallback, imageProps } from "@/lib/image";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -25,19 +25,8 @@ const DEFAULT_GRADIENT = "linear-gradient(135deg, #2d5a27 0%, #4f7942 50%, #6aab
 
 const HomeBanner = () => {
   const { language } = useLanguage();
-  const [banner, setBanner] = useState<BannerData | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const load = async () => {
-      const { data } = await supabase
-        .from("site_content").select("content")
-        .eq("section", "homepage_banner").maybeSingle();
-      if (data?.content) setBanner(data.content as BannerData);
-      setLoading(false);
-    };
-    load();
-  }, []);
+  const { sections, loading } = useStorefront();
+  const banner = (sections.homepage_banner ?? null) as BannerData | null;
 
   if (loading) return <Skeleton className="w-full h-[420px] md:h-[520px] rounded-none" />;
 
@@ -62,10 +51,12 @@ const HomeBanner = () => {
         </video>
       ) : banner?.image ? (
         <img
-          src={banner.image}
-          alt={title || "Seven Green"}
+          {...imageProps(banner.image, [640, 828, 1200], "100vw")}
+          onError={imageFallback(banner.image)}
+          alt={language === 'ar' ? 'صابونة وشامبو سفن جرين' : 'Seven Green soap and shampoo'}
           className="absolute inset-0 w-full h-full object-cover"
           loading="eager"
+          {...{ fetchpriority: "high" }}
         />
       ) : (
         <div className="absolute inset-0" style={{ background: DEFAULT_GRADIENT }} />
@@ -95,7 +86,7 @@ const HomeBanner = () => {
 
         {/* CTA Button */}
         {btnText && (
-          <Link to={link}>
+          <LangLink to={link}>
             <Button
               size="lg"
               className="bg-white text-primary hover:bg-white/90 font-bold rounded-full px-8 gap-2 shadow-lg text-base"
@@ -103,7 +94,7 @@ const HomeBanner = () => {
               {btnText}
               <ChevronIcon className="w-4 h-4" />
             </Button>
-          </Link>
+          </LangLink>
         )}
 
         {/* Default CTA if no banner configured */}
@@ -113,12 +104,12 @@ const HomeBanner = () => {
             <p className="text-lg text-white/90 mb-8">
               {language === 'ar' ? 'منتجات طبيعية لعناية الشعر' : 'Natural hair care products'}
             </p>
-            <Link to="/products">
+            <LangLink to="/products">
               <Button size="lg" className="bg-white text-primary hover:bg-white/90 font-bold rounded-full px-8">
                 {language === 'ar' ? 'تسوق الآن' : 'Shop Now'}
                 <ChevronIcon className="w-4 h-4" />
               </Button>
-            </Link>
+            </LangLink>
           </>
         )}
       </div>

@@ -74,13 +74,6 @@ export const ProductQuantitySelector = ({
           }
         </p>
       )}
-      
-      <p className="text-xs text-muted-foreground">
-        {language === 'ar' 
-          ? `متوفر في المخزون: ${maxQuantity} قطعة`
-          : `Available in stock: ${maxQuantity} items`
-        }
-      </p>
     </div>
   );
 };

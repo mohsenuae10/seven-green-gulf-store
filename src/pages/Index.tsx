@@ -1,30 +1,22 @@
-import { useEffect, useState } from "react";
-import { Helmet } from "react-helmet";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import MobileNav from "@/components/MobileNav";
 import Footer from "@/components/Footer";
 import HomeBanner from "@/components/HomeBanner";
 import BottomBanner from "@/components/BottomBanner";
+import FaqList from "@/components/FaqList";
+import LangLink from "@/components/LangLink";
 import ProductCard from "@/components/ProductCard";
 import { useLanguage, useLangPath } from "@/hooks/useLanguage";
-import { supabase } from "@/integrations/supabase/client";
+import { HOME, homeFaq, navLabel } from "@/content/pages";
+import { useStorefront } from "@/data/storefront";
+import Seo from "@/seo/Seo";
+import { faqSchema, itemListSchema, storeSchema, websiteSchema } from "@/seo/schema";
 import { ChevronRight, ChevronLeft, ShoppingBag, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 import { useCurrency } from "@/hooks/useCurrency";
 import { PriceDisplay } from "@/components/PriceDisplay";
-
-interface ProductWithImage {
-  id: string;
-  name: string;
-  price: number;
-  description: string | null;
-  stock_quantity: number | null;
-  primaryImage: string;
-  nameEn?: string;
-  descriptionEn?: string;
-}
 
 const Index = () => {
   const { language } = useLanguage();
@@ -32,96 +24,31 @@ const Index = () => {
   const navigate = useNavigate();
   const { totalItems, totalPrice } = useCart();
   const { getPriceData } = useCurrency();
-  const [products, setProducts] = useState<ProductWithImage[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    document.documentElement.lang = language === 'ar' ? 'ar' : 'en';
-    document.documentElement.dir  = language === 'ar' ? 'rtl' : 'ltr';
-  }, [language]);
-
-  useEffect(() => {
-    const load = async () => {
-      const { data: prods } = await supabase
-        .from("products").select("*").eq("is_active", true)
-        .order("created_at", { ascending: false });
-      if (!prods || prods.length === 0) { setLoading(false); return; }
-
-      const { data: images } = await supabase
-        .from("product_images").select("product_id, image_url, is_primary, display_order")
-        .in("product_id", prods.map(p => p.id)).order("display_order");
-
-      const { data: contentRows } = await supabase
-        .from("site_content").select("section, content")
-        .in("section", prods.map(p => `product_${p.id}`));
-
-      setProducts(prods.map(p => {
-        const imgs = images?.filter(i => i.product_id === p.id) ?? [];
-        const primary = imgs.find(i => i.is_primary) ?? imgs[0];
-        const c = (contentRows?.find(r => r.section === `product_${p.id}`)?.content as any) ?? {};
-        return {
-          ...p,
-          primaryImage: primary?.image_url ?? p.image_url ?? "/images/sevengreen-logo.webp",
-          nameEn:        c.nameEn        || undefined,
-          descriptionEn: c.descriptionEn || undefined,
-        };
-      }));
-      setLoading(false);
-    };
-    load();
-  }, []);
+  const { products, loading } = useStorefront();
+  const text = HOME[language];
+  const faq = homeFaq(language);
 
   const ChevronIcon = language === 'ar' ? ChevronLeft : ChevronRight;
 
   const highlights = [
-    { emoji: "🌿", ar: "أعشاب طبيعية 100%",        en: "100% Natural Herbs" },
-    { emoji: "🧪", ar: "خالي من الكيماويات",        en: "Chemical-Free Formula" },
-    { emoji: "💆", ar: "يقوي جذور الشعر",           en: "Strengthens Hair Roots" },
-    { emoji: "✨", ar: "نتائج خلال 4 أسابيع",       en: "Results in 4 Weeks" },
+    { emoji: "🌿", ar: "مستخلصات نباتية",     en: "Plant extracts" },
+    { emoji: "💧", ar: "تنظيف منعش للفروة",   en: "Fresh, clean scalp" },
+    { emoji: "🚚", ar: "شحن مجاني",           en: "Free shipping" },
+    { emoji: "🔒", ar: "دفع آمن بالبطاقة وآبل باي", en: "Secure card & Apple Pay" },
   ];
 
   return (
     <>
-      <Helmet>
-        <title>
-          {language === 'ar'
-            ? 'سفن جرين 🌿 صابون شامبو بار عشبي | علاج تساقط الشعر | مثبط DHT طبيعي'
-            : 'Seven Green 🌿 Herbal Shampoo Bar | Hair Loss Treatment | Natural DHT Blocker'}
-        </title>
-        <meta name="description" content={
-          language === 'ar'
-            ? 'سفن جرين — صابون شامبو بار عشبي طبيعي 100% بالسرو والأوسمان والجينسينج. مثبط DHT طبيعي فعّال لعلاج تساقط الشعر وتكثيفه وتطويله. خالي من الكبريتات. للرجال والنساء. نتائج خلال 4 أسابيع.'
-            : 'Seven Green — 100% natural herbal shampoo bar with cypress, usman grass and ginseng. Natural DHT blocker for hair loss treatment, thickening and growth. Sulfate-free. For men and women. Results in 4 weeks.'
-        } />
-        <meta name="keywords" content={
-          language === 'ar'
-            ? 'سفن جرين, صابون شامبو بار, شامبو بار للشعر, مثبط DHT, صابونة الأعشاب الصينية, علاج تساقط الشعر, الصابونة المثلثة, سيفن جرين, سيفن جرين نيتشر, سفن قرين, صابونة سفن جرين, شامبو سفن جرين, تقوية جذور الشعر, العناية بفروة الرأس, تكثيف الشعر, السرو والأوسمان, خالي من الكبريتات, جينسينج للشعر'
-            : 'seven green, seven green shampoo bar, seven green soap, nature seven green, sevengreen, nature triangle shampoo bar, DHT blocker, polygonum shampoo, usman grass shampoo, Chinese herbal hair soap, solid shampoo, sulfate-free, hair loss treatment, scalp care, green triangle soap, ginseng hair soap'
-        } />
-        <link rel="canonical" href="https://sevensgreen.com/" />
-        <meta property="og:type"  content="website" />
-        <meta property="og:title" content="Seven Green | سفن جرين" />
-        <meta property="og:url"   content="https://sevensgreen.com/" />
-        <meta property="og:image" content="https://sevensgreen.com/images/sevengreen-logo.webp" />
-        <script type="application/ld+json">{JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          "name": "Seven Green | سفن جرين",
-          "url": "https://sevensgreen.com",
-          "potentialAction": {
-            "@type": "SearchAction",
-            "target": "https://sevensgreen.com/products?q={search_term_string}",
-            "query-input": "required name=search_term_string",
-          },
-        })}</script>
-      </Helmet>
+      <Seo
+        title={text.title}
+        description={text.description}
+        path="/"
+        jsonLd={[storeSchema(), websiteSchema(), itemListSchema(products, language), faqSchema(faq, language)]}
+      />
 
       {/* Fixed animated bottom checkout bar */}
-      <div
-        className={`fixed bottom-0 left-0 right-0 z-50 transition-transform duration-500 ease-in-out ${
-          totalItems > 0 ? 'translate-y-0' : 'translate-y-full'
-        }`}
-      >
+      {totalItems > 0 && (
+      <div className="fixed bottom-0 left-0 right-0 z-50 animate-in slide-in-from-bottom duration-500">
         <div className="bg-gradient-to-r from-green-700 to-green-500 shadow-2xl">
           <div className="container mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-white">
@@ -165,6 +92,7 @@ const Index = () => {
           </div>
         </div>
       </div>
+      )}
 
       <div className={`min-h-screen flex flex-col bg-white transition-all duration-500 ${totalItems > 0 ? 'pb-16' : ''}`}>
         <Header />
@@ -196,21 +124,21 @@ const Index = () => {
             <div className="container mx-auto px-4">
 
               {/* Section header */}
-              <div className={`flex items-end justify-between mb-8 ${language === 'ar' ? 'flex-row-reverse' : ''}`}>
+              <div className="flex items-end justify-between gap-4 mb-8">
                 <div className={language === 'ar' ? 'text-right' : 'text-left'}>
                   <p className="text-primary text-sm font-semibold tracking-widest uppercase mb-1">
                     {language === 'ar' ? 'تشكيلتنا' : 'Our Collection'}
                   </p>
                   <h2 className="text-3xl md:text-4xl font-black text-gray-900">
-                    {language === 'ar' ? 'منتجاتنا الطبيعية' : 'Natural Products'}
+                    {language === 'ar' ? 'منتجات سفن جرين' : 'Seven Green Products'}
                   </h2>
                 </div>
-                <Link to="/products">
+                <LangLink to="/products">
                   <Button variant="outline" className="rounded-full gap-1.5 border-primary/30 hover:border-primary text-primary">
                     {language === 'ar' ? 'عرض الكل' : 'View All'}
                     <ChevronIcon className="w-4 h-4" />
                   </Button>
-                </Link>
+                </LangLink>
               </div>
 
               {/* Skeleton loading */}
@@ -249,12 +177,12 @@ const Index = () => {
                     <ProductCard
                       key={p.id}
                       id={p.id}
-                      name={p.name}
-                      nameEn={p.nameEn}
+                      name={p.text.ar.name}
+                      nameEn={p.text.en.name}
                       price={p.price}
-                      image={p.primaryImage}
-                      description={language === 'en' ? (p.descriptionEn ?? p.description ?? undefined) : (p.description ?? undefined)}
-                      stockQuantity={p.stock_quantity ?? undefined}
+                      image={p.images[0].url}
+                      description={p.text[language].description.split("\n")[0]}
+                      stockQuantity={p.stock ?? undefined}
                     />
                   ))}
                 </div>
@@ -262,7 +190,34 @@ const Index = () => {
             </div>
           </section>
 
-          {/* ── 4. Bottom Banner (from admin) ── */}
+          {/* ── 4. What the product is, in plain words ── */}
+          <section className="py-14 bg-white">
+            <div className="max-w-3xl mx-auto px-4">
+              <h2 className="text-2xl md:text-3xl font-black text-gray-900 mb-4">{text.aboutTitle}</h2>
+              <div className="space-y-4 text-[#46523F] leading-loose">
+                {text.about.map((p) => <p key={p}>{p}</p>)}
+              </div>
+
+              <h2 className="mt-10 mb-4 text-xl font-extrabold text-gray-900">{text.guides}</h2>
+              <ul className="flex flex-wrap gap-2">
+                {["/how-to-use", "/original-vs-fake", "/ingredients", "/compare", "/reviews"].map((path) => (
+                  <li key={path}>
+                    <LangLink
+                      to={path}
+                      className="inline-block px-4 py-2 rounded-full bg-[#F6F8F4] border border-[#D3DCCD] text-sm font-semibold text-[#2A3D25] hover:border-primary hover:text-primary"
+                    >
+                      {navLabel(path, language)}
+                    </LangLink>
+                  </li>
+                ))}
+              </ul>
+
+              <h2 className="mt-12 mb-4 text-2xl font-black text-gray-900">{text.faqTitle}</h2>
+              <FaqList items={faq} />
+            </div>
+          </section>
+
+          {/* ── 5. Bottom Banner (from admin) ── */}
           <BottomBanner />
 
         </main>

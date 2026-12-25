@@ -1,7 +1,6 @@
 import { useLanguage } from "@/hooks/useLanguage";
 import { Card } from "@/components/ui/card";
 import { Shield } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
 
 // Import the actual payment logos
 import visaLogo from "@/assets/payment-logos/visa.svg";
@@ -15,19 +14,19 @@ const PaymentMethods = () => {
   const paymentMethods = [
     {
       name: "Visa",
-      icon: <OptimizedImage src={visaLogo} alt="Visa" className="h-5 w-auto" width={40} height={20} priority />,
+      icon: <img src={visaLogo} alt="Visa" className="h-5 w-auto" width={40} height={20} />,
     },
     {
       name: "Mastercard",
-      icon: <OptimizedImage src={mastercardLogo} alt="Mastercard" className="h-5 w-auto" width={40} height={20} priority />,
+      icon: <img src={mastercardLogo} alt="Mastercard" className="h-5 w-auto" width={40} height={20} />,
     },
     {
       name: "Apple Pay",
-      icon: <OptimizedImage src={applePayLogo} alt="Apple Pay" className="h-5 w-auto" width={40} height={20} priority />,
+      icon: <img src={applePayLogo} alt="Apple Pay" className="h-5 w-auto" width={40} height={20} />,
     },
     {
       name: "Google Pay",
-      icon: <OptimizedImage src={googlePayLogo} alt="Google Pay" className="h-5 w-auto" width={40} height={20} priority />,
+      icon: <img src={googlePayLogo} alt="Google Pay" className="h-5 w-auto" width={40} height={20} />,
     },
     // Only methods actually offered at checkout (PayPal is not available via Stripe in SAR).
   ];

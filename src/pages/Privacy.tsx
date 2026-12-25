@@ -1,5 +1,5 @@
-import { Helmet } from "react-helmet";
-import { Link } from "react-router-dom";
+import LangLink from "@/components/LangLink";
+import Seo from "@/seo/Seo";
 import { useLanguage } from "@/hooks/useLanguage";
 import { ChevronRight } from "lucide-react";
 import MobileOptimized from "@/components/MobileOptimized";
@@ -19,21 +19,16 @@ const Privacy = () => {
 
   return (
     <>
-      <Helmet>
-        <title>{title}</title>
-        <meta name="description" content={description} />
-        <meta name="robots" content="noindex, follow" />
-        <link rel="canonical" href="https://sevensgreen.com/privacy" />
-      </Helmet>
+      <Seo title={title} description={description} path="/privacy" noindex />
 
       <MobileOptimized className="min-h-screen bg-background">
         <Header />
         <nav className="container mx-auto px-4 py-4" aria-label="breadcrumb">
           <ol className="flex items-center gap-2 text-sm">
             <li>
-              <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors">
+              <LangLink to="/" className="text-muted-foreground hover:text-foreground transition-colors">
                 {language === 'ar' ? 'الرئيسية' : 'Home'}
-              </Link>
+              </LangLink>
             </li>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
             <li>
@@ -49,7 +44,7 @@ const Privacy = () => {
             {language === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
           </h1>
           <p className="text-muted-foreground mb-10 text-sm">
-            {language === 'ar' ? 'آخر تحديث: يونيو 2026' : 'Last updated: June 2026'}
+            {language === 'ar' ? 'آخر تحديث: ديسمبر 2026' : 'Last updated: December 2026'}
           </p>
 
           {language === 'ar' ? (
@@ -75,14 +70,14 @@ const Privacy = () => {
                   <li>الرد على استفساراتك عبر خدمة العملاء</li>
                   <li>تحسين تجربة المتجر (بيانات مجهولة الهوية فقط)</li>
                 </ul>
-                <p className="mt-3">نحن لا نبيع بياناتك أو نشاركها مع أطراف ثالثة لأغراض تسويقية.</p>
+                <p className="mt-3">نحن لا نبيع بياناتك. تصل إلى شركات الإعلانات المذكورة في القسم 3 بيانات تصفح فقط، مثل الصفحات التي تزورها وقيمة الطلب، ولا نرسل إليها اسمك أو رقم هاتفك أو عنوانك.</p>
               </section>
 
               <section>
                 <h2 className="text-2xl font-semibold mb-3">3. ملفات تعريف الارتباط (Cookies)</h2>
                 <p>يستخدم موقعنا ملفات تعريف الارتباط لتحسين تجربة التصفح وتتبع أداء الإعلانات عبر:</p>
                 <ul className="list-disc list-inside space-y-1 mt-2">
-                  <li>Google Analytics — لقياس حركة الزوار</li>
+                  <li>Meta Pixel (فيسبوك وإنستغرام) — لقياس فعالية الإعلانات</li>
                   <li>Google Ads — لقياس فعالية الإعلانات</li>
                   <li>Snapchat Pixel — لتتبع التحويلات</li>
                 </ul>
@@ -140,14 +135,14 @@ const Privacy = () => {
                   <li>Respond to customer service inquiries</li>
                   <li>Improve the store experience (anonymous data only)</li>
                 </ul>
-                <p className="mt-3">We do not sell or share your data with third parties for marketing purposes.</p>
+                <p className="mt-3">We do not sell your data. The advertising companies listed in section 3 receive browsing data only, such as the pages you visit and the order value; we do not send them your name, phone number or address.</p>
               </section>
 
               <section>
                 <h2 className="text-2xl font-semibold mb-3">3. Cookies</h2>
                 <p>Our site uses cookies to improve browsing and track ad performance via:</p>
                 <ul className="list-disc list-inside space-y-1 mt-2">
-                  <li>Google Analytics — to measure visitor traffic</li>
+                  <li>Meta Pixel (Facebook and Instagram) — to measure ad effectiveness</li>
                   <li>Google Ads — to measure ad effectiveness</li>
                   <li>Snapchat Pixel — to track conversions</li>
                 </ul>

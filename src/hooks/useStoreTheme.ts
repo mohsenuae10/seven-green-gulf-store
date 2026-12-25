@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { getStorefrontSeed } from "@/data/storefront";
 
 /**
  * Store theme chosen by the admin (Admin → المظهر), stored in
@@ -36,12 +37,18 @@ export const cacheStoreTheme = (theme: StoreTheme) => {
   }
 };
 
+/** The theme written into this page at build time, if any. */
+const themeFromPage = (): StoreTheme | undefined => {
+  const raw = getStorefrontSeed()?.sections[STORE_THEME_SECTION];
+  return raw ? normalizeStoreTheme(raw) : undefined;
+};
+
 const readCachedTheme = (): StoreTheme | undefined => {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? normalizeStoreTheme(JSON.parse(raw)) : undefined;
+    return raw ? normalizeStoreTheme(JSON.parse(raw)) : themeFromPage();
   } catch {
-    return undefined;
+    return themeFromPage();
   }
 };
 

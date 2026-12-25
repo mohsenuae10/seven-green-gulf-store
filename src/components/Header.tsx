@@ -34,13 +34,15 @@ const Header = () => {
             <img
               src="/images/sevengreen-logo.webp"
               alt="Seven Green"
+              width={56}
+              height={56}
               className="h-14 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
             />
             <div className="flex flex-col leading-tight">
               <span className="text-lg font-black tracking-widest text-primary font-english uppercase">
                 SEVEN GREEN
               </span>
-              <span className="text-sm font-semibold tracking-wider text-green-700" style={{ fontFamily: "'Noto Sans SC', 'PingFang SC', sans-serif" }}>
+              <span className="text-sm font-semibold tracking-wider text-green-700" style={{ fontFamily: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" }}>
                 七绿 · Qī Lǜ
               </span>
             </div>

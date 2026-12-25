@@ -1,440 +1,271 @@
-import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet';
-import { Shield, Truck, Lock, RefreshCw, Package } from 'lucide-react';
-import Header from '@/components/Header';
-import MobileNav from '@/components/MobileNav';
-import Footer from '@/components/Footer';
-import {
-  Breadcrumb, BreadcrumbItem, BreadcrumbLink,
-  BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
-import { Card } from '@/components/ui/card';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Skeleton } from '@/components/ui/skeleton';
-import { ProductImageGallery } from '@/components/product/ProductImageGallery';
-import { ProductInfo } from '@/components/product/ProductInfo';
-import { ProductTabs, ProductIngredient, ProductSpec, ProductFaq } from '@/components/product/ProductTabs';
-import { useLanguage } from '@/hooks/useLanguage';
-import { useCart } from '@/contexts/CartContext';
-import { useCurrency } from '@/hooks/useCurrency';
-import { PriceDisplay } from '@/components/PriceDisplay';
-import { Button } from '@/components/ui/button';
-import { ShoppingCart, Zap, Plus, Minus } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
-import { trackViewContent } from '@/lib/metaPixel';
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Lock, Minus, Package, Plus, RefreshCw, ShoppingCart, Truck, Zap } from "lucide-react";
+import Footer from "@/components/Footer";
+import Header from "@/components/Header";
+import LangLink from "@/components/LangLink";
+import PageBreadcrumb from "@/components/PageBreadcrumb";
+import { PriceDisplay } from "@/components/PriceDisplay";
+import ProductContent from "@/components/product/ProductContent";
+import { ProductImageGallery } from "@/components/product/ProductImageGallery";
+import { ProductInfo } from "@/components/product/ProductInfo";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { COMMON_FAQ, navLabel } from "@/content/pages";
+import { useCart } from "@/contexts/CartContext";
+import { useStorefront } from "@/data/storefront";
+import { useCurrency } from "@/hooks/useCurrency";
+import { useLangPath, useLanguage } from "@/hooks/useLanguage";
+import { useToast } from "@/hooks/use-toast";
+import { imageProps } from "@/lib/image";
+import { trackViewContent } from "@/lib/metaPixel";
+import Seo from "@/seo/Seo";
+import { SITE_URL, productIdFromParam, productPath } from "@/seo/config";
+import { breadcrumbSchema, faqSchema, productSchema } from "@/seo/schema";
 
-interface ProductData {
-  id: string;
-  name: string;
-  price: number;
-  description: string | null;
-  stock_quantity: number | null;
-  image_url: string | null;
-}
-
-interface ProductImage {
-  id: string;
-  image_url: string;
-  alt_text: string | null;
-  display_order: number;
-  is_primary: boolean;
-}
+/** Search results show about 155 characters: cut at a word, never mid-word. */
+const summary = (text: string, max = 155) => {
+  const line = text.replace(/\s+/g, " ").trim();
+  if (line.length <= max) return line;
+  return `${line.slice(0, line.lastIndexOf(" ", max - 1))}…`;
+};
 
 const ProductDetail = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id: param = "" } = useParams<{ id: string }>();
+  const id = productIdFromParam(param);
   const { language } = useLanguage();
-  const { addItem, items, updateQty, setItemQuantity } = useCart();
-  const { getPriceData } = useCurrency();
+  const isAr = language === "ar";
+  const langPath = useLangPath();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { addItem, setItemQuantity } = useCart();
+  const { getPriceData } = useCurrency();
+  const { products, loading, refreshed } = useStorefront();
   const [qty, setQty] = useState(1);
 
-  const [product, setProduct] = useState<ProductData | null>(null);
-  const [productImages, setProductImages] = useState<ProductImage[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-
-  // Per-product content from site_content table
-  const [productContent, setProductContent] = useState<{
-    nameEn: string;
-    descriptionEn: string;
-    contentImages: string[];
-    features: string[];
-    ingredients: ProductIngredient[];
-    specs: ProductSpec[];
-    howToUse: string[];
-    faq: ProductFaq[];
-  }>({ nameEn: '', descriptionEn: '', contentImages: [], features: [], ingredients: [], specs: [], howToUse: [], faq: [] });
-
-  useEffect(() => {
-    if (!id) { setNotFound(true); return; }
-    const load = async () => {
-      setLoading(true);
-      const { data: prod } = await supabase
-        .from('products').select('*').eq('id', id).eq('is_active', true).maybeSingle();
-
-      if (!prod) { setNotFound(true); setLoading(false); return; }
-      setProduct(prod);
-
-      const { data: imgs } = await supabase
-        .from('product_images').select('*').eq('product_id', id).order('display_order');
-      setProductImages(imgs || []);
-
-      // Fetch per-product content
-      const { data: contentRow } = await supabase
-        .from('site_content')
-        .select('content')
-        .eq('section', `product_${id}`)
-        .maybeSingle();
-
-      if (contentRow?.content) {
-        const c = contentRow.content as any;
-        setProductContent({
-          nameEn:        c.nameEn        || '',
-          descriptionEn: c.descriptionEn || '',
-          contentImages: Array.isArray(c.contentImages) ? c.contentImages : [],
-          features:    Array.isArray(c.features)    ? c.features    : [],
-          ingredients: Array.isArray(c.ingredients) ? c.ingredients : [],
-          specs:       Array.isArray(c.specs)       ? c.specs       : [],
-          howToUse:    Array.isArray(c.howToUse)    ? c.howToUse    : [],
-          faq:         Array.isArray(c.faq)         ? c.faq         : [],
-        });
-      }
-
-      setLoading(false);
-    };
-    load();
-  }, [id]);
+  const product = products.find((p) => p.id === id);
 
   useEffect(() => {
     if (!product) return;
-    trackViewContent({
-      contentId: product.id,
-      contentName: product.name,
-      value: product.price,
-    });
-  }, [product]);
+    trackViewContent({ contentId: product.id, contentName: product.text.ar.name, value: product.price });
+    // Once per product, not on every background price refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id]);
 
-  if (notFound) {
+  if (!product) {
+    const searching = loading || !refreshed;
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen flex flex-col bg-gray-50" dir={isAr ? "rtl" : "ltr"}>
+        <Seo
+          title={isAr ? "المنتج غير متوفر | سفن جرين" : "Product not available | Seven Green"}
+          description={isAr ? "هذا المنتج غير متوفر حاليًا." : "This product is not available."}
+          path={`/product/${param}`}
+          noindex
+        />
         <Header />
-        <div className="flex flex-col items-center justify-center py-32 text-gray-400">
-          <Package className="w-16 h-16 mb-4 opacity-30" />
-          <p className="text-lg">{language === 'ar' ? 'المنتج غير موجود' : 'Product not found'}</p>
-          <Link to="/products" className="mt-4 text-primary hover:underline text-sm">
-            {language === 'ar' ? '← العودة للمنتجات' : '← Back to products'}
-          </Link>
-        </div>
+        <main className="flex-1 container mx-auto px-4 py-10">
+          {searching ? (
+            <div className="grid lg:grid-cols-2 gap-8">
+              <Skeleton className="aspect-square rounded-xl" />
+              <div className="space-y-4">
+                <Skeleton className="h-8 w-3/4" />
+                <Skeleton className="h-10 w-1/3" />
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center py-24 text-gray-600">
+              <Package className="w-16 h-16 mb-4 opacity-30" />
+              <h1 className="text-lg font-bold">{isAr ? "المنتج غير متوفر" : "Product not available"}</h1>
+              <LangLink to="/products" className="mt-4 text-primary font-semibold hover:underline">
+                {isAr ? "تصفح كل المنتجات" : "See all products"}
+              </LangLink>
+            </div>
+          )}
+        </main>
         <Footer />
       </div>
     );
   }
 
-  // Show English name/description if available and language is English
-  const productName = language === 'en' && productContent.nameEn
-    ? productContent.nameEn
-    : product?.name || (language === 'ar' ? 'جاري التحميل...' : 'Loading...');
+  const text = product.text[language];
+  const path = productPath(product.id);
+  const image = product.images[0].url;
+  const crumbs = [
+    { name: navLabel("/", language), path: "/" },
+    { name: navLabel("/products", language), path: "/products" },
+    { name: text.name, path },
+  ];
+  // Delivery and payment questions are the last thing buyers want to know: always shown.
+  const faq = [...text.faq, ...[COMMON_FAQ.shipping, COMMON_FAQ.payment, COMMON_FAQ.returns].map((f) => f[language])];
+  const cartItem = {
+    productId: product.id,
+    name: product.text.ar.name,
+    nameEn: product.text.en.name,
+    price: product.price,
+    image,
+  };
 
-  const productDescription = language === 'en' && productContent.descriptionEn
-    ? productContent.descriptionEn
-    : product?.description ?? undefined;
-
-  const primaryImage = productImages.find(i => i.is_primary)?.image_url
-    || productImages[0]?.image_url
-    || product?.image_url
-    || '/images/sevengreen-logo.webp';
-
+  const addToCart = (quantity: number) => {
+    addItem(cartItem, quantity);
+    toast({ title: isAr ? `تمت الإضافة ✓ (${quantity})` : `Added to cart ✓ (${quantity})`, description: text.name });
+  };
+  // "Buy now" sets the exact chosen quantity (never adds on top).
+  const buyNow = (quantity: number) => {
+    setItemQuantity(cartItem, quantity);
+    navigate(langPath("/order"));
+  };
 
   return (
     <>
-      <Helmet>
-        <title>
-          {product
-            ? `${productName} | سفن جرين Seven Green`
-            : 'سفن جرين | Seven Green'
-          }
-        </title>
-        <meta
-          name="description"
-          content={product?.description || (language === 'ar'
-            ? 'منتج طبيعي 100% لعناية الشعر من سفن جرين'
-            : '100% natural hair care product from Seven Green'
-          )}
-        />
-        {product && (
-          <>
-            <link rel="canonical" href={`https://sevensgreen.com/product/${product.id}`} />
-            <meta property="og:type" content="product" />
-            <meta property="og:title" content={productName} />
-            <meta property="og:image" content={primaryImage} />
-            <meta property="product:price:amount" content={product.price.toString()} />
-            <meta property="product:price:currency" content="SAR" />
-            <script type="application/ld+json">{JSON.stringify({
-              "@context": "https://schema.org/",
-              "@type": "Product",
-              "name": productName,
-              "description": product.description,
-              "image": productImages.map(i => i.image_url),
-              "offers": {
-                "@type": "Offer",
-                "priceCurrency": "SAR",
-                "price": product.price.toString(),
-                "availability": "https://schema.org/InStock",
-              },
-              "aggregateRating": {
-                "@type": "AggregateRating",
-                "ratingValue": "4.8",
-                "reviewCount": "2847",
-              },
-            })}</script>
-          </>
-        )}
-      </Helmet>
+      <Seo
+        title={isAr ? `${text.name} | السعر والمواصفات وشحن مجاني` : `${text.name} | Price, Details & Free Shipping`}
+        description={summary(text.description)}
+        path={path}
+        type="product"
+        image={image.startsWith("http") ? image : `${SITE_URL}${image}`}
+        extraMeta={[
+          { property: "product:price:amount", content: String(product.price) },
+          { property: "product:price:currency", content: "SAR" },
+          { property: "product:availability", content: product.inStock ? "in stock" : "out of stock" },
+        ]}
+        jsonLd={[productSchema(product, language), breadcrumbSchema(crumbs, language), faqSchema(faq, language)]}
+      />
 
-      <div className="min-h-screen flex flex-col" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+      <div className="min-h-screen flex flex-col bg-white" dir={isAr ? "rtl" : "ltr"}>
         <Header />
-        <MobileNav />
-
-        <main className="flex-grow">
-          {/* Breadcrumb */}
+        <main className="flex-1">
           <div className="container mx-auto px-4 py-4">
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink asChild>
-                    <Link to="/">{language === 'ar' ? 'الرئيسية' : 'Home'}</Link>
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem>
-                  <BreadcrumbLink asChild>
-                    <Link to="/products">{language === 'ar' ? 'المنتجات' : 'Products'}</Link>
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem>
-                  <BreadcrumbPage className="max-w-[200px] truncate">{productName}</BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
+            <PageBreadcrumb items={crumbs} />
           </div>
 
-          {/* Product Hero */}
-          <section className="container mx-auto px-4 py-8">
+          <section className="container mx-auto px-4 py-4">
             <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-              {/* Image Gallery */}
-              <div>
-                {loading ? (
-                  <Skeleton className="aspect-square rounded-xl" />
-                ) : (
-                  <ProductImageGallery
-                    images={productImages}
-                    productName={productName}
-                  />
-                )}
-              </div>
-
-              {/* Product Info */}
-              <div>
-                {loading ? (
-                  <div className="space-y-4">
-                    <Skeleton className="h-8 w-3/4" />
-                    <Skeleton className="h-6 w-1/2" />
-                    <Skeleton className="h-10 w-1/3" />
-                    <Skeleton className="h-24 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                  </div>
-                ) : product && (
-                  <ProductInfo
-                    productId={product.id}
-                    productName={productName}
-                    priceOverride={product.price}
-                    stockOverride={product.stock_quantity ?? 999}
-                    descriptionOverride={productDescription}
-                    imageForCart={primaryImage}
-                  />
-                )}
-              </div>
+              <ProductImageGallery key={product.id} images={product.images} productName={text.name} />
+              <ProductInfo
+                key={`info-${product.id}`}
+                productId={product.id}
+                productName={text.name}
+                price={product.price}
+                stock={product.stock}
+                inStock={product.inStock}
+                description={text.description}
+                onAddToCart={addToCart}
+                onBuyNow={buyNow}
+              />
             </div>
           </section>
 
-          {/* Trust Badges */}
-          <section className="container mx-auto px-4 py-8 border-t">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <section className="container mx-auto px-4 py-6 border-t">
+            <ul className="grid grid-cols-3 gap-3 max-w-3xl mx-auto text-center">
               {[
-                { icon: Shield, ar: 'منتج طبيعي 100%', en: '100% Natural Product' },
-                { icon: Truck, ar: 'شحن مجاني', en: 'Free Shipping' },
-                { icon: Lock, ar: 'دفع آمن ومشفر', en: 'Secure Payment' },
-                { icon: RefreshCw, ar: 'ضمان 30 يوم', en: '30-Day Guarantee' },
-              ].map((b, i) => (
-                <Card key={i} className="p-4 text-center hover:shadow-md transition-shadow">
-                  <b.icon className="w-8 h-8 mx-auto mb-2 text-primary" />
-                  <h3 className="font-semibold text-sm">{language === 'ar' ? b.ar : b.en}</h3>
-                </Card>
+                { icon: Truck, ar: "شحن مجاني", en: "Free shipping" },
+                { icon: Lock, ar: "دفع آمن ومشفر", en: "Secure payment" },
+                { icon: RefreshCw, ar: "ضمان 30 يوم", en: "30-day guarantee" },
+              ].map((b) => (
+                <li key={b.en} className="p-3">
+                  <b.icon className="w-7 h-7 mx-auto mb-2 text-primary" />
+                  <span className="font-semibold text-sm">{isAr ? b.ar : b.en}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
 
-          {/* Product Tabs */}
-          <section className="container mx-auto px-4 py-8">
-            <ProductTabs
-              productDescription={productDescription}
-              features={productContent.features}
-              ingredients={productContent.ingredients}
-              specs={productContent.specs}
-              howToUse={productContent.howToUse}
-              faq={productContent.faq}
-            />
-          </section>
+          <div className="max-w-3xl mx-auto px-4 py-10">
+            <ProductContent text={{ ...text, faq }} />
 
-          {/* FAQ Section (from product content) */}
-          {productContent.faq.filter(f => f?.q?.trim()).length > 0 && (
-            <section className="container mx-auto px-4 py-8 max-w-3xl" id="faq">
-              <h2 className="text-2xl font-bold mb-6">
-                {language === 'ar' ? 'الأسئلة الشائعة' : 'Frequently Asked Questions'}
-              </h2>
-              <Accordion type="single" collapsible className="w-full">
-                {productContent.faq.filter(f => f?.q?.trim()).map((item, i) => (
-                  <AccordionItem key={i} value={`item-${i}`}>
-                    <AccordionTrigger className="text-right font-medium">{item.q}</AccordionTrigger>
-                    <AccordionContent className="text-muted-foreground">{item.a}</AccordionContent>
-                  </AccordionItem>
+            <nav className="mt-12" aria-label={isAr ? "أدلة المنتج" : "Product guides"}>
+              <h2 className="text-lg font-bold text-gray-900 mb-3">{isAr ? "اقرأ أيضًا" : "Read next"}</h2>
+              <ul className="flex flex-wrap gap-2">
+                {["/how-to-use", "/original-vs-fake", "/ingredients", "/compare"].map((p) => (
+                  <li key={p}>
+                    <LangLink
+                      to={p}
+                      className="inline-block px-4 py-2 rounded-full bg-[#F6F8F4] border border-[#D3DCCD] text-sm font-semibold text-[#2A3D25] hover:border-primary hover:text-primary"
+                    >
+                      {navLabel(p, language)}
+                    </LangLink>
+                  </li>
                 ))}
-              </Accordion>
-            </section>
-          )}
+              </ul>
+            </nav>
 
-          {/* ── Content Images (full-width, below description) ── */}
-          {productContent.contentImages.length > 0 && (
-            <section className="container mx-auto px-4 py-8 max-w-3xl">
-              <div className="space-y-4">
-                {productContent.contentImages.map((url, i) => (
+            {product.contentImages.length > 0 && (
+              <section className="mt-12 space-y-4">
+                {product.contentImages.map((url, i) => (
                   <img
-                    key={i}
-                    src={url}
-                    alt={`${productName} - ${i + 1}`}
-                    className="w-full h-auto rounded-2xl shadow-sm object-cover"
+                    key={url}
+                    {...imageProps(url, [640, 828], "(max-width: 768px) 100vw, 736px")}
+                    alt={isAr ? `${text.name} – صورة توضيحية ${i + 1}` : `${text.name} – detail image ${i + 1}`}
+                    className="w-full h-auto rounded-2xl"
                     loading="lazy"
-                    onError={e => { e.currentTarget.style.display = 'none'; }}
+                    onError={(e) => {
+                      if (e.currentTarget.srcset) {
+                        e.currentTarget.removeAttribute("srcset");
+                        e.currentTarget.src = url;
+                      } else {
+                        e.currentTarget.style.display = "none";
+                      }
+                    }}
                   />
                 ))}
-              </div>
-            </section>
-          )}
-
-          {/* SEO Rich Content */}
-          <section className="container mx-auto px-4 py-12 max-w-4xl border-t">
-            <article className="prose prose-lg dark:prose-invert mx-auto">
-              <h2 className="text-2xl font-bold mb-4">
-                {language === 'ar' ? `${productName} - علاج طبيعي لتساقط الشعر` : `${productName} - Natural Hair Loss Treatment`}
-              </h2>
-              {language === 'ar' ? (
-                <p className="text-muted-foreground leading-relaxed">
-                  {product?.description || 'منتج سفن جرين الطبيعي 100% لعناية الشعر. تركيبة فريدة من الأعشاب الطبيعية لعلاج تساقط الشعر وتكثيفه. نتائج مضمونة خلال 4 أسابيع من الاستخدام المنتظم.'}
-                </p>
-              ) : (
-                <p className="text-muted-foreground leading-relaxed">
-                  {product?.description || 'Seven Green 100% natural hair care product. Unique formula of natural herbs to treat hair loss and increase density. Guaranteed results within 4 weeks of regular use.'}
-                </p>
-              )}
-            </article>
-          </section>
+              </section>
+            )}
+          </div>
         </main>
 
-        {/* Spacer so footer isn't hidden behind sticky bar */}
-        <div className="h-20" />
-
         <Footer />
+        {/* Room for the fixed purchase bar */}
+        <div className="h-20 bg-secondary" />
       </div>
 
-      {/* ── Sticky Bottom CTA Bar ── */}
-      {product && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/97 backdrop-blur-md border-t border-gray-100 shadow-2xl">
-          <div className="container mx-auto px-3 py-2.5 max-w-2xl">
-            <div className={`flex items-center gap-2 ${language === 'ar' ? 'flex-row-reverse' : ''}`}>
-
-              {/* Qty control */}
-              <div className="flex items-center border border-gray-200 rounded-full overflow-hidden bg-gray-50 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setQty(q => Math.max(1, q - 1))}
-                  className="w-9 h-9 flex items-center justify-center hover:bg-gray-100 transition-colors text-gray-600"
-                >
-                  <Minus className="w-3.5 h-3.5" />
-                </button>
-                <span className="w-8 text-center text-sm font-bold text-gray-900">{qty}</span>
-                <button
-                  type="button"
-                  onClick={() => setQty(q => q + 1)}
-                  className="w-9 h-9 flex items-center justify-center hover:bg-gray-100 transition-colors text-gray-600"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {/* Add to Cart */}
-              <Button
-                variant="outline"
-                className="flex-1 h-10 gap-1.5 rounded-full border-primary text-primary hover:bg-primary hover:text-white transition-all text-sm font-semibold"
-                onClick={() => {
-                  const cartItem = items.find(i => i.productId === product.id);
-                  if (cartItem) {
-                    updateQty(product.id, cartItem.quantity + qty);
-                  } else {
-                    addItem({
-                      productId: product.id,
-                      name: productName,
-                      nameEn: productContent.nameEn || productName,
-                      price: product.price,
-                      image: primaryImage,
-                    }, qty);
-                  }
-                  toast({
-                    title: language === 'ar' ? `تمت الإضافة ✓ (${qty})` : `Added to cart ✓ (${qty})`,
-                    description: productName,
-                  });
-                }}
-                disabled={!!(product.stock_quantity !== null && product.stock_quantity <= 0)}
-              >
-                <ShoppingCart className="w-4 h-4" />
-                {language === 'ar' ? 'السلة' : 'Cart'}
-              </Button>
-
-              {/* Buy Now */}
-              <Button
-                className="flex-1 h-10 gap-1.5 rounded-full bg-primary hover:bg-primary/90 text-white font-bold shadow-sm text-sm"
-                onClick={() => {
-                  // "Buy now" sets the exact chosen quantity (never adds on top).
-                  setItemQuantity({
-                    productId: product.id,
-                    name: productName,
-                    nameEn: productContent.nameEn || productName,
-                    price: product.price,
-                    image: primaryImage,
-                  }, qty);
-                  navigate(language === 'ar' ? '/ar/order' : '/order');
-                }}
-                disabled={!!(product.stock_quantity !== null && product.stock_quantity <= 0)}
-              >
-                <Zap className="w-4 h-4" />
-                {language === 'ar' ? 'اشترِ الآن' : 'Buy Now'}
-              </Button>
-
-              {/* Price pill */}
-              <div className="shrink-0 bg-primary/8 rounded-full px-3 py-1.5 text-center">
-                <p className="text-xs font-black text-primary leading-none">
-                  <PriceDisplay {...getPriceData(product.price * qty)} />
-                </p>
-              </div>
-            </div>
+      {/* ── Fixed purchase bar ── */}
+      <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-100 shadow-2xl pb-[env(safe-area-inset-bottom)]" dir={isAr ? "rtl" : "ltr"}>
+        <div className="container mx-auto px-3 py-2.5 max-w-2xl flex items-center gap-2">
+          <div className="hidden min-[420px]:flex items-center border border-gray-200 rounded-full overflow-hidden bg-gray-50 shrink-0">
+            <button
+              type="button"
+              onClick={() => setQty((q) => Math.max(1, q - 1))}
+              aria-label={isAr ? "إنقاص الكمية" : "Decrease quantity"}
+              className="w-10 h-11 flex items-center justify-center hover:bg-gray-100 text-gray-600"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+            <span className="w-7 text-center text-sm font-bold text-gray-900">{qty}</span>
+            <button
+              type="button"
+              onClick={() => setQty((q) => q + 1)}
+              aria-label={isAr ? "زيادة الكمية" : "Increase quantity"}
+              className="w-10 h-11 flex items-center justify-center hover:bg-gray-100 text-gray-600"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
           </div>
+          <Button
+            variant="outline"
+            className="flex-1 h-11 gap-1.5 rounded-full border-primary text-primary hover:bg-primary hover:text-white text-sm font-semibold"
+            data-early={`add:${product.id}`}
+            onClick={() => addToCart(qty)}
+            disabled={!product.inStock}
+          >
+            <ShoppingCart className="w-4 h-4" />
+            {isAr ? "أضف للسلة" : "Add to cart"}
+          </Button>
+          <Button
+            className="flex-1 h-11 gap-1.5 rounded-full bg-primary hover:bg-primary/90 text-white font-bold text-sm"
+            data-early={`buy:${product.id}`}
+            onClick={() => buyNow(qty)}
+            disabled={!product.inStock}
+          >
+            <Zap className="w-4 h-4" />
+            {isAr ? "اشترِ الآن" : "Buy now"}
+            <span className="ms-1">
+              <PriceDisplay {...getPriceData(product.price * qty)} className="[&_img]:brightness-0 [&_img]:invert" />
+            </span>
+          </Button>
         </div>
-      )}
+      </div>
     </>
   );
 };

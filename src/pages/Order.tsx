@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Helmet } from "react-helmet";
+import Seo from "@/seo/Seo";
+import { trackGoogleAdsConversion } from "@/lib/googleAds";
+import { imageFallback, imageProps } from "@/lib/image";
 
 // TypeScript declaration for gtag
 declare global {
@@ -257,14 +259,8 @@ const Order = () => {
     detect();
   }, []);
 
-  // Google Ads Begin Checkout Conversion Event
-  // NOTE: يحتاج Conversion ID منفصل للـ Begin Checkout - استبدل 'YYYYYY' بالـ ID من Google Ads
   useEffect(() => {
-    if (typeof window.gtag !== "undefined") {
-      window.gtag("event", "conversion", {
-        send_to: "AW-17646380077/YYYYYY", // ⚠️ Replace with your Begin Checkout Conversion ID
-      });
-    }
+    trackGoogleAdsConversion("beginCheckout");
   }, []);
 
   // Meta Pixel InitiateCheckout
@@ -424,42 +420,9 @@ const Order = () => {
     };
   };
 
-  const title = isAr ? "اطلب سفن جرين الآن - توصيل سريع" : "Order Seven Green Now - Fast Delivery";
-  const description = isAr
-    ? "اطلب صابونة سفن جرين المثلثة الأصلية الآن. ضمان استرجاع المال 30 يوم. دفع آمن 100%."
-    : "Order the original Seven Green Triangle Soap now. 30-day money-back guarantee. 100% secure payment.";
-
-  const offerSchema = {
-    "@context": "https://schema.org",
-    "@type": "Offer",
-    url: "https://sevensgreen.com/order",
-    priceCurrency: "SAR",
-    price: totalPrice.toString(),
-    availability: "https://schema.org/InStock",
-    itemOffered: {
-      "@type": "Product",
-      name: isAr ? "صابونة سفن جرين المثلثة" : "Seven Green Triangle Soap",
-    },
-    seller: { "@type": "Organization", name: "Seven Green" },
-    shippingDetails: {
-      "@type": "OfferShippingDetails",
-      shippingRate: { "@type": "MonetaryAmount", value: "0", currency: "SAR" },
-      deliveryTime: {
-        "@type": "ShippingDeliveryTime",
-        handlingTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 2, unitCode: "DAY" },
-        transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 5, unitCode: "DAY" },
-      },
-    },
-  };
-
-  const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: isAr ? "الرئيسية" : "Home", item: "https://sevensgreen.com/" },
-      { "@type": "ListItem", position: 2, name: isAr ? "اطلب الآن" : "Order Now", item: "https://sevensgreen.com/order" },
-    ],
-  };
+  const title = isAr ? "إتمام الطلب | سفن جرين" : "Checkout | Seven Green";
+  const description = isAr ? "أكمل بيانات التوصيل وادفع بأمان." : "Enter your delivery details and pay securely.";
+  const seo = <Seo title={title} description={description} path="/order" noindex />;
 
   const align = isAr ? "text-right" : "text-left";
 
@@ -521,11 +484,7 @@ const Order = () => {
 
     return (
       <div className="min-h-screen bg-[#F6F8F4] text-[#1F2A1B]" dir={isAr ? "rtl" : "ltr"}>
-        <Helmet>
-          <title>{title}</title>
-          <meta name="description" content={description} />
-          <link rel="canonical" href="https://sevensgreen.com/order" />
-        </Helmet>
+        {seo}
 
         {/* Minimal header: nothing to distract from paying */}
         <header className="sticky top-0 z-30 h-14 bg-white border-b border-[#E3EADF]">
@@ -562,12 +521,10 @@ const Order = () => {
                 {items.map((item) => (
                   <div key={item.productId} className="flex items-center gap-3">
                     <img
-                      src={item.image}
+                      {...imageProps(item.image, [160], "64px")}
                       alt={isAr ? item.name : item.nameEn}
                       className="w-16 h-16 shrink-0 rounded-xl object-cover bg-[#E9F0E6]"
-                      onError={(e) => {
-                        e.currentTarget.src = FALLBACK_IMAGE;
-                      }}
+                      onError={imageFallback(item.image)}
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-[15px] font-bold leading-snug line-clamp-2">{isAr ? item.name : item.nameEn}</p>
@@ -803,22 +760,7 @@ const Order = () => {
 
   return (
     <>
-      <Helmet>
-        <title>{title}</title>
-        <meta name="description" content={description} />
-        <meta property="og:title" content={title} />
-        <meta property="og:description" content={description} />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://sevensgreen.com/order" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={title} />
-        <meta name="twitter:description" content={description} />
-        <link rel="canonical" href="https://sevensgreen.com/order" />
-        <link rel="alternate" hrefLang="ar" href="https://sevensgreen.com/order?lang=ar" />
-        <link rel="alternate" hrefLang="en" href="https://sevensgreen.com/order?lang=en" />
-        <script type="application/ld+json">{JSON.stringify(offerSchema)}</script>
-        <script type="application/ld+json">{JSON.stringify(breadcrumbSchema)}</script>
-      </Helmet>
+      {seo}
 
       <MobileOptimized className="min-h-screen bg-gradient-to-br from-green-50 to-white" dir={isAr ? "rtl" : "ltr"}>
         <Header />
@@ -874,12 +816,10 @@ const Order = () => {
                       {items.map((item) => (
                         <div key={item.productId} className="flex items-center gap-2 p-1.5 bg-accent/10 rounded-lg">
                           <img
-                            src={item.image}
+                            {...imageProps(item.image, [160], "64px")}
                             alt={isAr ? item.name : item.nameEn}
                             className="w-10 h-10 object-cover rounded-lg shrink-0"
-                            onError={(e) => {
-                              e.currentTarget.src = FALLBACK_IMAGE;
-                            }}
+                            onError={imageFallback(item.image)}
                           />
                           <div className="flex-1 min-w-0">
                             <p className="font-semibold text-sm truncate">{isAr ? item.name : item.nameEn}</p>
@@ -1132,8 +1072,8 @@ const Order = () => {
               <ul className="space-y-2">
                 <li>✅ {isAr ? "توصيل سريع" : "Fast delivery"}</li>
                 <li>✅ {isAr ? "ضمان استرجاع المال 30 يوم" : "30-day money-back guarantee"}</li>
-                <li>✅ {isAr ? "منتج أصلي 100% معتمد من هيئة الغذاء والدواء" : "100% original product certified by the Saudi FDA"}</li>
-                <li>✅ {isAr ? "دعم عملاء على مدار الساعة" : "24/7 customer support"}</li>
+                <li>✅ {isAr ? "منتج أصلي" : "Original product"}</li>
+                <li>✅ {isAr ? "دعم العملاء عبر البريد الإلكتروني" : "Customer support by email"}</li>
                 <li>✅ {isAr ? "دفع آمن ومشفر" : "Secure encrypted payment"}</li>
               </ul>
             </section>

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useRef, useState } from "react";
+import LangLink from "@/components/LangLink";
+import { useStorefront } from "@/data/storefront";
 import { useLanguage } from "@/hooks/useLanguage";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -24,8 +24,8 @@ const DEFAULT: BottomBannerData = {
   image: "", videoUrl: "",
   titleAr: "🌿 شحن مجاني لجميع الدول",
   titleEn: "🌿 Free Worldwide Shipping",
-  subtitleAr: "اطلب الآن واستلم طلبك مع ضمان الجودة لمدة 30 يوم",
-  subtitleEn: "Order now and receive with 30-day quality guarantee",
+  subtitleAr: "اطلب الآن واستلم طلبك أينما كنت",
+  subtitleEn: "Order now and receive it wherever you are",
   buttonTextAr: "تسوق الآن",
   buttonTextEn: "Shop Now",
   buttonLink: "/products",
@@ -34,30 +34,31 @@ const DEFAULT: BottomBannerData = {
 
 const BottomBanner = () => {
   const { language } = useLanguage();
-  const [data, setData] = useState<BottomBannerData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { sections } = useStorefront();
+  const d: BottomBannerData = { ...DEFAULT, ...(sections.homepage_bottom_banner ?? {}) };
 
+  // The background video is heavy and far down the page: load it only when the
+  // visitor gets close to it, so it never slows down the first screen.
+  const ref = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
   useEffect(() => {
-    supabase.from("site_content").select("content")
-      .eq("section", "homepage_bottom_banner").maybeSingle()
-      .then(({ data: row }) => {
-        if (row?.content) setData({ ...DEFAULT, ...(row.content as any) });
-        setLoading(false);
-      });
+    if (!ref.current || !("IntersectionObserver" in window)) { setNear(true); return; }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setNear(true); observer.disconnect(); }
+    }, { rootMargin: "300px" });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
   }, []);
 
-  if (loading) return null;
-
-  const d = data || DEFAULT;
   const title    = language === 'ar' ? d.titleAr    : d.titleEn;
   const subtitle = language === 'ar' ? d.subtitleAr : d.subtitleEn;
   const btnText  = language === 'ar' ? d.buttonTextAr : d.buttonTextEn;
   const ChevronIcon = language === 'ar' ? ChevronLeft : ChevronRight;
 
   return (
-    <section className="relative py-16 overflow-hidden">
+    <section ref={ref} className="relative py-16 overflow-hidden" style={{ backgroundColor: d.bgColor }}>
       {/* Background */}
-      {d.videoUrl && isYouTubeUrl(d.videoUrl) ? (
+      {d.videoUrl && !near ? null : d.videoUrl && isYouTubeUrl(d.videoUrl) ? (
         <YouTubeBackground url={d.videoUrl} />
       ) : d.videoUrl ? (
         <video autoPlay muted loop playsInline
@@ -81,7 +82,7 @@ const BottomBanner = () => {
       <div className="container mx-auto px-4 text-center relative z-10 text-white">
         <h2 className="text-2xl md:text-4xl font-black mb-3">{title}</h2>
         <p className="text-white/85 text-base md:text-lg mb-8 max-w-xl mx-auto">{subtitle}</p>
-        <Link to={d.buttonLink || "/products"}>
+        <LangLink to={d.buttonLink || "/products"}>
           <Button
             size="lg"
             className="bg-white text-primary hover:bg-white/90 font-bold rounded-full px-10 shadow-lg text-base gap-2"
@@ -89,7 +90,7 @@ const BottomBanner = () => {
             {btnText}
             <ChevronIcon className="w-4 h-4" />
           </Button>
-        </Link>
+        </LangLink>
       </div>
     </section>
   );
