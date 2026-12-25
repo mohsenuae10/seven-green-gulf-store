@@ -53,6 +53,56 @@ export type Database = {
         }
         Relationships: []
       }
+      checkout_visits: {
+        Row: {
+          browser: string
+          country: string | null
+          created_at: string
+          id: string
+          language: string | null
+          last_step: string
+          order_id: string | null
+          os: string
+          steps: Json
+          updated_at: string
+          wallet: string | null
+        }
+        Insert: {
+          browser: string
+          country?: string | null
+          created_at?: string
+          id: string
+          language?: string | null
+          last_step: string
+          order_id?: string | null
+          os: string
+          steps?: Json
+          updated_at?: string
+          wallet?: string | null
+        }
+        Update: {
+          browser?: string
+          country?: string | null
+          created_at?: string
+          id?: string
+          language?: string | null
+          last_step?: string
+          order_id?: string | null
+          os?: string
+          steps?: Json
+          updated_at?: string
+          wallet?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_visits_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string

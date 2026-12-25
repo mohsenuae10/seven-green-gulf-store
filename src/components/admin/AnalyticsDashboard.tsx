@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import { useCurrency } from "@/hooks/useCurrency";
+import { CheckoutSteps } from "@/components/admin/CheckoutSteps";
 import { byNewestOrderDate, fetchAllRows, formatOrderDate, orderDate } from "@/lib/adminOrders";
 import {
   ShoppingCart, 
@@ -295,6 +296,8 @@ export function AnalyticsDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <CheckoutSteps />
     </div>
   );
 }

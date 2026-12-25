@@ -16,6 +16,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, CreditCard, Loader2, Lock, RotateCcw, Shield, Truck } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { countries } from "@/data/countries";
+import { trackCheckoutStep, trackWalletShown } from "@/lib/checkoutSteps";
 import visaLogo from "@/assets/payment-logos/visa.svg";
 import mastercardLogo from "@/assets/payment-logos/mastercard.svg";
 
@@ -52,63 +53,29 @@ interface StripePaymentFormProps {
   prepare: (express?: ExpressDetails) => Promise<PreparedPayment>;
   returnUrl: (orderId: string) => string;
   onProcessingChange?: (processing: boolean) => void;
-  /** Customer-details fields, rendered above the payment options. */
+  /** Customer-details fields, rendered between the wallet button and the card. */
   children?: ReactNode;
   /** "simple" = the admin-selectable mobile-first checkout theme. */
   variant?: "classic" | "simple";
-  /**
-   * All required delivery fields are filled. Apple Pay / Google Pay then use
-   * them instead of asking for an address, and the simple theme's button moves on to the card.
-   */
+  /** All required delivery fields are filled: the simple theme's button moves on to the card. */
   detailsComplete?: boolean;
 }
 
-/** "wallet" = the card form is closed and the Apple Pay / Google Pay button is the way to pay. */
-type PaymentMethod = "wallet" | "card";
-
 /**
- * The Visa / Mastercard option: tapping the row opens the card fields under it.
- * (Apple Pay has no row of its own: Apple only opens its payment sheet from its
- * own button, so a row labelled "Apple Pay" would look tappable and do nothing.)
+ * The Visa / Mastercard box. Always open: the wallet button sits at the top of
+ * the checkout, so the card is simply the payment step of the form below it.
  */
-const CardOption = ({
-  title,
-  logos,
-  open,
-  disabled,
-  onToggle,
-  children,
-}: {
-  title: string;
-  logos: string[];
-  open: boolean;
-  disabled: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) => (
-  <div className={`rounded-xl border-[1.5px] bg-white transition-colors ${open ? "border-primary ring-1 ring-primary" : "border-[#D3DCCD]"}`}>
-    <button
-      type="button"
-      aria-expanded={open}
-      disabled={disabled}
-      onClick={onToggle}
-      className="w-full flex items-center gap-3 min-h-[52px] px-3.5 py-2.5 text-start"
-    >
-      <span
-        aria-hidden="true"
-        className={`w-5 h-5 shrink-0 rounded-full border-2 inline-flex items-center justify-center ${open ? "border-primary" : "border-[#9AA594]"}`}
-      >
-        {open && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}
-      </span>
+const CardBox = ({ title, logos, children }: { title: string; logos: string[]; children: ReactNode }) => (
+  <div className="rounded-xl border-[1.5px] border-primary ring-1 ring-primary bg-white">
+    <div className="flex items-center gap-3 min-h-[52px] px-3.5 py-2.5">
       <span className="flex-1 min-w-0 text-[15px] font-bold text-gray-900">{title}</span>
       <span dir="ltr" className="flex items-center gap-1.5 shrink-0">
         {logos.map((logo) => (
           <img key={logo} src={logo} alt="" className="h-6 w-auto" />
         ))}
       </span>
-    </button>
-    {/* Stays mounted while closed: Stripe's elements must not be display:none, and typed card details survive switching. */}
-    <div className={open ? "px-3.5 pb-3.5 space-y-2.5" : "invisible h-0 overflow-hidden"}>{children}</div>
+    </div>
+    <div className="px-3.5 pb-3.5 space-y-2.5">{children}</div>
   </div>
 );
 
@@ -151,16 +118,19 @@ class WalletBoundary extends Component<{ children: ReactNode; onFail: () => void
 
 
 /**
- * Safari says instantly whether the device can use Apple Pay, while Stripe's
- * own wallet check takes seconds on a phone. Only used to choose which payment
- * option opens first, so the payment section never sits closed while loading.
+ * Which wallet this browser probably has. The browser answers instantly, while
+ * Stripe's own check takes seconds on a phone. Only used to hold the button's
+ * place at the top, so the form does not jump down under the customer's finger
+ * when the real button arrives.
  */
-const deviceSupportsApplePay = (() => {
+const expectedWallet: "apple" | "google" | null = (() => {
   try {
     const session = (window as unknown as { ApplePaySession?: { canMakePayments: () => boolean } }).ApplePaySession;
-    return !!session && session.canMakePayments();
+    if (session) return session.canMakePayments() ? "apple" : null;
+    // Google Pay needs Chrome's payment window; browsers inside apps don't have it.
+    return "PaymentRequest" in window && /Android.*Chrome\//.test(navigator.userAgent) ? "google" : null;
   } catch {
-    return false;
+    return null;
   }
 })();
 
@@ -200,11 +170,13 @@ const WalletButtons = ({
   options,
   onReady,
   onClick,
+  onCancel,
   onPay,
 }: {
   options: StripeExpressCheckoutElementOptions;
   onReady: (event: StripeExpressCheckoutElementReadyEvent) => void;
   onClick: (event: StripeExpressCheckoutElementClickEvent) => void;
+  onCancel: () => void;
   onPay: (stripe: Stripe, elements: StripeElements, event: StripeExpressCheckoutElementConfirmEvent) => void;
 }) => {
   const stripe = useStripe();
@@ -214,6 +186,7 @@ const WalletButtons = ({
       options={options}
       onReady={onReady}
       onClick={onClick}
+      onCancel={onCancel}
       onConfirm={(event) => {
         if (stripe && elements) onPay(stripe, elements, event);
         else event.paymentFailed({ reason: "fail" });
@@ -247,37 +220,21 @@ const CheckoutForm = ({
   const [walletError, setWalletError] = useState<string | null>(null);
   const [available, setAvailable] = useState<StripeExpressCheckoutElementReadyEvent["availablePaymentMethods"]>();
   const [walletsChecked, setWalletsChecked] = useState(false);
-  const [choice, setChoice] = useState<PaymentMethod | null>(null);
   const [cardComplete, setCardComplete] = useState(false);
   const [cardReady, setCardReady] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const walletReadyRef = useRef(false);
 
   const hasWallets = !!available && Object.values(available).some(Boolean);
-  const walletUnavailable = walletsChecked && !hasWallets;
-  // Apple Pay devices start on Apple Pay; everyone else starts on the card, which
-  // opens straight away. Google Pay is offered as an option without taking over.
-  const defaultMethod: PaymentMethod =
-    deviceSupportsApplePay && !walletUnavailable && (!walletsChecked || !!available?.applePay) ? "wallet" : "card";
-  const method: PaymentMethod = choice === "wallet" && walletUnavailable ? "card" : choice ?? defaultMethod;
-  // Apple Pay is expected but Stripe's button hasn't loaded yet.
-  const walletLoading = deviceSupportsApplePay && !walletsChecked;
+  // The device should have a wallet but Stripe's button hasn't loaded yet.
+  const walletLoading = !!expectedWallet && !walletsChecked;
 
-  // Stripe slow to report on wallets: open the card so there is always a way to
-  // pay. Apple Pay's placeholder keeps its place, so if the button turns up later
-  // it appears where it was expected instead of pushing the card form down.
-  // Only after 20 s without an answer is Apple Pay given up on.
+  // Stripe slow to report on wallets: after 20 s stop holding the button's place.
   useEffect(() => {
-    const openCard = setTimeout(() => {
-      if (!walletReadyRef.current) setChoice((current) => current ?? "card");
-    }, 6000);
     const giveUp = setTimeout(() => {
       if (!walletReadyRef.current) setWalletsChecked(true);
     }, 20000);
-    return () => {
-      clearTimeout(openCard);
-      clearTimeout(giveUp);
-    };
+    return () => clearTimeout(giveUp);
   }, []);
 
   const generic = isAr ? "تعذّر إتمام الدفع. حاول مرة أخرى." : "Payment could not be completed. Please try again.";
@@ -297,8 +254,10 @@ const CheckoutForm = ({
     setWalletProcessing(!!express);
     setError(null);
     setWalletError(null);
+    trackCheckoutStep("pay_pressed");
 
     const fail = (message: string) => {
+      trackCheckoutStep("pay_failed");
       event?.paymentFailed({ reason: "fail" });
       // Show the message where the customer is: next to the button they pressed.
       if (express) setWalletError(message);
@@ -352,8 +311,7 @@ const CheckoutForm = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // With a wallet selected the only way to pay is the wallet's own button.
-    if (method !== "card" || isProcessing || !stripe || !elements) return;
+    if (isProcessing || !stripe || !elements) return;
     if (!validate()) return;
     if (variant === "simple" && !cardComplete) {
       // Not an error: just take the customer to the next thing to fill in.
@@ -370,26 +328,21 @@ const CheckoutForm = ({
       return;
     }
     setWalletError(null);
+    trackCheckoutStep("wallet_opened");
     event.resolve();
   };
 
   const handleExpressReady = (event: StripeExpressCheckoutElementReadyEvent) => {
     walletReadyRef.current = true;
-    setAvailable(event.availablePaymentMethods);
+    const wallets = event.availablePaymentMethods;
+    setAvailable(wallets);
     setWalletsChecked(true);
+    trackWalletShown(
+      wallets?.applePay ? "apple" : wallets?.googlePay ? "google" : wallets && Object.values(wallets).some(Boolean) ? "other" : "none"
+    );
   };
 
   const showWallet = hasWallets || walletLoading;
-
-  // With a wallet button above, the card row opens and closes; without one it stays open.
-  const toggleCard = () => {
-    if (method === "card") {
-      if (showWallet) setChoice("wallet");
-      return;
-    }
-    setChoice("card");
-    requestAnimationFrame(() => cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
-  };
 
   const expressOptions = useMemo<StripeExpressCheckoutElementOptions>(
     () => ({
@@ -421,6 +374,7 @@ const CheckoutForm = ({
           options={expressOptions}
           onReady={handleExpressReady}
           onClick={handleExpressClick}
+          onCancel={() => trackCheckoutStep("wallet_cancelled")}
           onPay={(stripeApi, elementsApi, event) => pay(stripeApi, elementsApi, expressDetailsFromEvent(event), event)}
         />
       </WalletBoundary>
@@ -430,8 +384,8 @@ const CheckoutForm = ({
   const walletNote = (
     <p className="text-xs text-center text-[#5B6656] leading-relaxed">
       {isAr
-        ? "لا تحتاج لتعبئة الحقول أعلاه: ستختار عنوان التوصيل ورقم الجوال في نافذة الدفع."
-        : "No need to fill in the fields above: you'll choose your delivery address and phone in the payment window."}
+        ? "أسرع طريقة: لا حاجة لتعبئة الحقول أدناه، ستختار عنوان التوصيل ورقم الجوال في نافذة الدفع."
+        : "Fastest way: no need to fill in the fields below. You'll choose your delivery address and phone in the payment window."}
     </p>
   );
 
@@ -480,12 +434,14 @@ const CheckoutForm = ({
               : "The card form could not load. Please refresh the page and try again."
           );
         }}
-        onChange={(event) => setCardComplete(event.complete)}
-        // A wallet check finishing late must not close a form the customer is typing in.
-        onFocus={() => setChoice("card")}
+        onChange={(event) => {
+          setCardComplete(event.complete);
+          if (event.complete) trackCheckoutStep("card_complete");
+        }}
+        onFocus={() => trackCheckoutStep("card_started")}
         options={{
           layout: "tabs",
-          // Wallets have their own option in the list; don't show them twice.
+          // Wallets have their own button at the top; don't show them twice.
           wallets: { applePay: "never", googlePay: "never" },
           fields: {
             billingDetails: {
@@ -499,11 +455,11 @@ const CheckoutForm = ({
     </div>
   );
 
-  const paymentOptions = (
-    <div className="space-y-3">
-      {/* 1. Apple Pay / Google Pay: their own button, one tap opens the payment sheet.
-          Rendered before Stripe knows whether a wallet exists: display:none can stop it loading. */}
-      <div className={showWallet ? "space-y-2" : "invisible h-0 overflow-hidden"}>
+  // Apple Pay / Google Pay: first thing on the page, one tap opens the payment sheet.
+  // Rendered before Stripe knows whether a wallet exists: display:none can stop it loading.
+  const walletSection = (
+    <div className={showWallet ? "space-y-3" : `invisible h-0 overflow-hidden ${variant === "simple" ? "-mb-3.5" : "-mb-4"}`} data-wallet-section>
+      <div className="space-y-2">
         <div className="relative min-h-[48px]">
           {expressElement}
           {/* Holds the button's place until Stripe's real button is ready. Deliberately
@@ -515,7 +471,9 @@ const CheckoutForm = ({
               data-wallet-placeholder
             >
               <Loader2 className="w-4 h-4 animate-spin" />
-              {isAr ? "جاري تجهيز Apple Pay..." : "Getting Apple Pay ready..."}
+              {expectedWallet === "apple"
+                ? isAr ? "جاري تجهيز Apple Pay..." : "Getting Apple Pay ready..."
+                : isAr ? "جاري تجهيز Google Pay..." : "Getting Google Pay ready..."}
             </div>
           )}
         </div>
@@ -523,25 +481,18 @@ const CheckoutForm = ({
         {walletErrorAlert}
       </div>
 
-      {showWallet && (
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <div className="h-px flex-1 bg-border" />
-          <span>{isAr ? "أو ادفع بالبطاقة" : "or pay by card"}</span>
-          <div className="h-px flex-1 bg-border" />
-        </div>
-      )}
-
-      {/* 2. Visa / Mastercard: the row opens the card fields */}
-      <CardOption
-        title={isAr ? "فيزا / ماستركارد" : "Visa / Mastercard"}
-        logos={[visaLogo, mastercardLogo]}
-        open={method === "card"}
-        disabled={isProcessing}
-        onToggle={toggleCard}
-      >
-        {cardElement}
-      </CardOption>
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="h-px flex-1 bg-border" />
+        <span>{isAr ? "أو عبّئ بياناتك وادفع بالبطاقة" : "or fill in your details and pay by card"}</span>
+        <div className="h-px flex-1 bg-border" />
+      </div>
     </div>
+  );
+
+  const cardSection = (
+    <CardBox title={isAr ? "فيزا / ماستركارد" : "Visa / Mastercard"} logos={[visaLogo, mastercardLogo]}>
+      {cardElement}
+    </CardBox>
   );
 
   const processingContent = (
@@ -559,8 +510,6 @@ const CheckoutForm = ({
       { icon: RotateCcw, label: isAr ? "ضمان 30 يوم" : "30-day guarantee" },
     ];
 
-    // A selected wallet has its own button, so the pay bar belongs to the card option only.
-    const showPayBar = method === "card";
     const readyToPay = detailsComplete && cardComplete;
     const nextStepLabel = !detailsComplete
       ? isAr ? "أكمل بيانات التوصيل" : "Complete your delivery details"
@@ -569,13 +518,14 @@ const CheckoutForm = ({
     return (
       <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
         {walletOverlay}
+        {walletSection}
 
         <SimpleSection number={isAr ? "١" : "1"} title={isAr ? "بيانات التوصيل" : "Delivery details"}>
           {children}
         </SimpleSection>
 
         <SimpleSection number={isAr ? "٢" : "2"} title={isAr ? "طريقة الدفع" : "Payment method"}>
-          {paymentOptions}
+          {cardSection}
         </SimpleSection>
 
         <div className="grid grid-cols-3 gap-2">
@@ -587,49 +537,45 @@ const CheckoutForm = ({
           ))}
         </div>
 
-        {showPayBar && (
-          <>
-            {/* Room for the fixed pay bar */}
-            <div className="h-36" aria-hidden="true" />
+        {/* Room for the fixed pay bar */}
+        <div className="h-36" aria-hidden="true" />
 
-            <div className="fixed inset-x-0 bottom-0 z-40 bg-white border-t border-[#E3EADF] shadow-[0_-6px_20px_rgba(31,42,27,0.08)] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <div className="max-w-xl mx-auto space-y-2">
-                {shownError && (
-                  <Alert variant="destructive" className="py-2">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription className={isAr ? "text-right" : "text-left"}>{shownError}</AlertDescription>
-                  </Alert>
-                )}
-                <Button
-                  type="submit"
-                  size="lg"
-                  className={`w-full h-14 rounded-xl text-lg font-extrabold ${
-                    readyToPay || isProcessing
-                      ? "bg-primary hover:bg-primary/90 text-white"
-                      : "bg-[#E9F0E6] hover:bg-[#DDE8D8] text-[#2A3D25] border border-primary"
-                  }`}
-                  disabled={!stripe || isProcessing}
-                >
-                  {isProcessing ? (
-                    processingContent
-                  ) : readyToPay ? (
-                    <>
-                      <Lock className="mr-2 h-4 w-4" />
-                      {payLabel}
-                    </>
-                  ) : (
-                    nextStepLabel
-                  )}
-                </Button>
-                <p className="text-[11px] text-center text-[#5B6656]">
-                  {isAr
-                    ? "يتم الخصم بالريال السعودي · لن يُخصم أي مبلغ قبل ضغطك على «ادفع»"
-                    : "Charged in Saudi Riyals (SAR) · nothing is charged until you press Pay"}
-                </p>
-              </div>
-            </div>
-          </>
-        )}
+        <div className="fixed inset-x-0 bottom-0 z-40 bg-white border-t border-[#E3EADF] shadow-[0_-6px_20px_rgba(31,42,27,0.08)] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="max-w-xl mx-auto space-y-2">
+            {shownError && (
+              <Alert variant="destructive" className="py-2">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className={isAr ? "text-right" : "text-left"}>{shownError}</AlertDescription>
+              </Alert>
+            )}
+            <Button
+              type="submit"
+              size="lg"
+              className={`w-full h-14 rounded-xl text-lg font-extrabold ${
+                readyToPay || isProcessing
+                  ? "bg-primary hover:bg-primary/90 text-white"
+                  : "bg-[#E9F0E6] hover:bg-[#DDE8D8] text-[#2A3D25] border border-primary"
+              }`}
+              disabled={!stripe || isProcessing}
+            >
+              {isProcessing ? (
+                processingContent
+              ) : readyToPay ? (
+                <>
+                  <Lock className="mr-2 h-4 w-4" />
+                  {payLabel}
+                </>
+              ) : (
+                nextStepLabel
+              )}
+            </Button>
+            <p className="text-[11px] text-center text-[#5B6656]">
+              {isAr
+                ? "يتم الخصم بالريال السعودي · لن يُخصم أي مبلغ قبل ضغطك على «ادفع»"
+                : "Charged in Saudi Riyals (SAR) · nothing is charged until you press Pay"}
+            </p>
+          </div>
+        </div>
       </form>
     );
   }
@@ -637,47 +583,43 @@ const CheckoutForm = ({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       {walletOverlay}
+      {walletSection}
 
       {/* 1. Customer details (from the order page) */}
       {children}
 
-      {/* 2. Payment method: the chosen option opens below its row */}
+      {/* 2. Card */}
       <div className="space-y-2">
         <p className={`text-sm font-semibold text-gray-800 flex items-center gap-2 ${isAr ? "text-right" : "text-left"}`}>
           <CreditCard className="w-4 h-4" />
           {isAr ? "طريقة الدفع" : "Payment method"}
         </p>
-        {paymentOptions}
+        {cardSection}
       </div>
 
-      {/* A selected wallet has its own button, so these belong to the card option only. */}
-      {method === "card" && (
-        <>
-          {shownError && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription className={isAr ? "text-right" : "text-left"}>{shownError}</AlertDescription>
-            </Alert>
-          )}
-
-          <Button
-            type="submit"
-            variant="hero"
-            size="lg"
-            className="w-full mobile-button touch-target"
-            disabled={!stripe || isProcessing}
-          >
-            {isProcessing ? (
-              processingContent
-            ) : (
-              <>
-                <Lock className="mr-2 h-4 w-4" />
-                {payLabel}
-              </>
-            )}
-          </Button>
-        </>
+      {shownError && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className={isAr ? "text-right" : "text-left"}>{shownError}</AlertDescription>
+        </Alert>
       )}
+
+      <Button
+        type="submit"
+        variant="hero"
+        size="lg"
+        className="w-full mobile-button touch-target"
+        disabled={!stripe || isProcessing}
+      >
+        {isProcessing ? (
+          processingContent
+        ) : (
+          <>
+            <Lock className="mr-2 h-4 w-4" />
+            {payLabel}
+          </>
+        )}
+      </Button>
 
       <p className="text-xs text-center text-muted-foreground flex items-center justify-center gap-1">
         <Lock className="w-3 h-3" />

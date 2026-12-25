@@ -27,6 +27,7 @@ import { PriceDisplay } from "@/components/PriceDisplay";
 import { supabase } from "@/integrations/supabase/client";
 import StripePaymentForm, { type ExpressDetails, type PreparedPayment } from "@/components/checkout/StripePaymentForm";
 import { trackInitiateCheckout } from "@/lib/metaPixel";
+import { setCheckoutCountry, startCheckoutVisit, trackCheckoutStep } from "@/lib/checkoutSteps";
 import { readCheckoutSession, writeCheckoutSession, clearCheckoutSession } from "@/lib/checkoutSession";
 import Header from "@/components/Header";
 import CountrySelect from "@/components/CountrySelect";
@@ -321,7 +322,17 @@ const Order = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData, cartItemsPayload, restoring, processing]);
 
+  // ── Where do customers stop? (anonymous, see checkoutSteps.ts) ─────────────
+  const checkoutShown = !restoring && items.length > 0;
+  useEffect(() => {
+    if (checkoutShown) startCheckoutVisit();
+  }, [checkoutShown]);
+  useEffect(() => {
+    if (checkoutShown) setCheckoutCountry(formData.country);
+  }, [checkoutShown, formData.country]);
+
   const handleInputChange = (field: keyof typeof formData, value: string) => {
+    trackCheckoutStep("details_started");
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (formError) setFormError(null);
   };
@@ -484,6 +495,10 @@ const Order = () => {
     localPhoneDigits(formData.customerPhone) >= 7 &&
     !!formData.city.trim() &&
     !!formData.address.trim();
+
+  useEffect(() => {
+    if (checkoutShown && detailsComplete) trackCheckoutStep("details_done");
+  }, [checkoutShown, detailsComplete]);
 
   const paymentFormProps = {
     amountMinor,
