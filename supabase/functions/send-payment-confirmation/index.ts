@@ -72,15 +72,15 @@ const handler = async (req: Request): Promise<Response> => {
                 <h3>تفاصيل الطلب:</h3>
                 <p><strong>رقم الطلب:</strong> #${orderId.slice(-8)}</p>
                 <p><strong>المنتج:</strong> ${productName}</p>
-                <p><strong>المبلغ المدفوع:</strong> <span class="price">${totalAmount} درهم</span></p>
+                <p><strong>المبلغ المدفوع:</strong> <span class="price">${totalAmount} ريال سعودي</span></p>
                 <p><strong>حالة الدفع:</strong> <span style="color: #10b981; font-weight: bold;">مدفوع ✓</span></p>
               </div>
 
               <h3>الخطوات التالية:</h3>
               <ul style="text-align: right;">
-                <li>سيتم تجهيز طلبك خلال 1-2 يوم عمل</li>
+                <li>نجهز طلبك ثم نشحنه إليك مجانًا</li>
                 <li>ستتلقى إشعار بالشحن مع رقم التتبع عند الشحن</li>
-                <li>وقت التوصيل المتوقع: 3-7 أيام عمل</li>
+                <li>مدة التوصيل التقديرية بعد الشحن: 2-5 أيام عمل داخل السعودية، و3-7 أيام عمل لبقية دول الخليج، و7-14 يوم عمل للدول الأخرى</li>
               </ul>
 
               <div style="background: #fef3c7; border: 1px solid #f59e0b; padding: 15px; border-radius: 8px; margin: 20px 0;">

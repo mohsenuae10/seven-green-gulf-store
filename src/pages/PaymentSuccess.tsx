@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { trackGoogleAdsConversion } from "@/lib/googleAds";
 import { trackPurchase } from "@/lib/metaPixel";
 import { useCart } from "@/contexts/CartContext";
-import { useLangPath } from "@/hooks/useLanguage";
+import { useLangPath, useLanguage } from "@/hooks/useLanguage";
 import { clearCheckoutSession } from "@/lib/checkoutSession";
 import { getStripe } from "@/integrations/stripe/client";
 
@@ -68,6 +68,9 @@ const PaymentSuccess = () => {
   const { toast } = useToast();
   const { clearCart } = useCart();
   const langPath = useLangPath();
+  const { language } = useLanguage();
+  const isAr = language === "ar";
+  const tx = (ar: string, en: string) => (isAr ? ar : en);
 
   // Once the order is confirmed paid, empty the cart and forget the checkout
   // session so the next visit to /order starts a fresh order.
@@ -106,7 +109,7 @@ const PaymentSuccess = () => {
       const { data, error: orderError } = await supabase
         .rpc('get_order_secure', { order_id_param: orderId });
       if (orderError) throw new Error(orderError.message);
-      if (!data || data.length === 0) throw new Error("الطلب غير موجود");
+      if (!data || data.length === 0) throw new Error(tx("الطلب غير موجود", "Order not found"));
       return data[0] as OrderData;
     };
 
@@ -140,7 +143,7 @@ const PaymentSuccess = () => {
 
     const run = async () => {
       if (!orderId) {
-        setError("معرف الطلب غير موجود");
+        setError(tx("معرف الطلب غير موجود", "The order number is missing"));
         setLoading(false);
         return;
       }
@@ -194,10 +197,10 @@ const PaymentSuccess = () => {
       } catch (err: any) {
         console.error("Error fetching order:", err);
         if (cancelled) return;
-        setError(err.message || "حدث خطأ في جلب تفاصيل الطلب");
+        setError(err.message || tx("حدث خطأ في جلب تفاصيل الطلب", "We could not load your order details"));
         toast({
-          title: "خطأ",
-          description: "لم نتمكن من جلب تفاصيل طلبك. يرجى المحاولة مرة أخرى.",
+          title: tx("خطأ", "Error"),
+          description: tx("لم نتمكن من جلب تفاصيل طلبك. يرجى المحاولة مرة أخرى.", "We could not load your order details. Please try again."),
           variant: "destructive",
         });
       } finally {
@@ -209,15 +212,17 @@ const PaymentSuccess = () => {
     return () => {
       cancelled = true;
     };
+    // tx only picks the message language; a language switch must not restart the payment check.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId, paymentClientSecret, toast]);
 
   // Loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-background to-primary/5 flex items-center justify-center" dir="rtl">
+      <div className="min-h-screen bg-gradient-to-b from-background to-primary/5 flex items-center justify-center" dir={isAr ? "rtl" : "ltr"}>
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-primary mx-auto mb-4 animate-spin" />
-          <p className="text-lg text-muted-foreground">جاري تحميل تفاصيل طلبك...</p>
+          <p className="text-lg text-muted-foreground">{tx("جاري تحميل تفاصيل طلبك...", "Loading your order details...")}</p>
         </div>
       </div>
     );
@@ -226,19 +231,19 @@ const PaymentSuccess = () => {
   // Error state
   if (error || !orderData) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-background to-primary/5 flex items-center justify-center" dir="rtl">
+      <div className="min-h-screen bg-gradient-to-b from-background to-primary/5 flex items-center justify-center" dir={isAr ? "rtl" : "ltr"}>
         <div className="container mx-auto px-4 py-8">
           <div className="max-w-lg mx-auto text-center">
             <Card className="bg-gradient-card border-border/50 shadow-medium p-8">
-              <h1 className="text-2xl font-bold text-foreground mb-4">عذراً، حدث خطأ</h1>
+              <h1 className="text-2xl font-bold text-foreground mb-4">{tx("عذراً، حدث خطأ", "Sorry, something went wrong")}</h1>
               <p className="text-muted-foreground mb-6">
-                {error || "لم نتمكن من العثور على طلبك. يرجى التحقق من رقم الطلب والمحاولة مرة أخرى."}
+                {error || tx("لم نتمكن من العثور على طلبك. يرجى التحقق من رقم الطلب والمحاولة مرة أخرى.", "We could not find your order. Please check the order number and try again.")}
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Link to="/">
+                <Link to={langPath("/")}>
                   <Button size="lg" className="bg-gradient-primary">
-                    <Home className="w-5 h-5 ml-2" />
-                    العودة للمتجر
+                    <Home className="w-5 h-5 me-2" />
+                    {tx("العودة للمتجر", "Back to the store")}
                   </Button>
                 </Link>
             <Button 
@@ -246,8 +251,8 @@ const PaymentSuccess = () => {
               size="lg"
               onClick={() => window.open(`mailto:${CONTACT_INFO.email}`, "_blank")}
             >
-              <Mail className="w-5 h-5 ml-2" />
-              تواصل معنا
+              <Mail className="w-5 h-5 me-2" />
+              {tx("تواصل معنا", "Contact us")}
             </Button>
               </div>
             </Card>
@@ -258,7 +263,7 @@ const PaymentSuccess = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-primary/5" dir="rtl">
+    <div className="min-h-screen bg-gradient-to-b from-background to-primary/5" dir={isAr ? "rtl" : "ltr"}>
       <Header />
       <div className="container mx-auto px-4 py-8">
         
@@ -283,68 +288,68 @@ const PaymentSuccess = () => {
           <Card className="bg-gradient-card border-border/50 shadow-medium p-8 mb-8">
             <h1 className="text-3xl font-bold text-foreground mb-4">
               {orderData.payment_status === 'paid'
-                ? 'تم تأكيد طلبك بنجاح! 🎉'
+                ? tx("تم تأكيد طلبك بنجاح! 🎉", "Your order is confirmed! 🎉")
                 : orderData.payment_status === 'failed'
-                ? 'لم يكتمل الدفع'
-                : 'جاري تأكيد الدفع...'}
+                ? tx("لم يكتمل الدفع", "Payment not completed")
+                : tx("جاري تأكيد الدفع...", "Confirming your payment...")}
             </h1>
 
             <p className="text-xl text-muted-foreground mb-6">
               {orderData.payment_status === 'paid'
-                ? 'شكراً لك على ثقتك في سيفن جرين. تم استلام طلبك وسيتم معالجته قريباً.'
+                ? tx("شكراً لك على ثقتك في سفن جرين. تم استلام طلبك وسنجهزه للشحن.", "Thank you for choosing Seven Green. We have received your order and will prepare it for shipping.")
                 : orderData.payment_status === 'failed'
-                ? 'تعذّر إتمام عملية الدفع. لم يتم خصم أي مبلغ. يمكنك المحاولة مرة أخرى أو التواصل معنا.'
-                : 'نتحقق من عملية الدفع لديك، قد يستغرق ذلك لحظات. لا تغلق الصفحة.'}
+                ? tx("تعذّر إتمام عملية الدفع. لم يتم خصم أي مبلغ. يمكنك المحاولة مرة أخرى أو التواصل معنا.", "The payment could not be completed. You have not been charged. You can try again or contact us.")
+                : tx("نتحقق من عملية الدفع لديك، قد يستغرق ذلك لحظات. لا تغلق الصفحة.", "We are checking your payment. This can take a moment. Please keep this page open.")}
             </p>
 
             {orderData.payment_status === 'failed' && (
               <div className="mb-6">
                 <Link to={langPath('/order')}>
                   <Button size="lg" className="bg-gradient-primary">
-                    <RotateCcw className="w-5 h-5 ml-2" />
-                    حاول الدفع مرة أخرى
+                    <RotateCcw className="w-5 h-5 me-2" />
+                    {tx("حاول الدفع مرة أخرى", "Try paying again")}
                   </Button>
                 </Link>
                 <p className="text-sm text-muted-foreground mt-3">
-                  طلبك ومنتجاتك محفوظة. جرّب Apple Pay أو بطاقة أخرى.
+                  {tx("طلبك ومنتجاتك محفوظة. جرّب Apple Pay أو بطاقة أخرى.", "Your order and items are saved. Try Apple Pay or another card.")}
                 </p>
               </div>
             )}
 
             {/* Order Details */}
-            <div className="bg-primary/10 rounded-lg p-6 mb-6 text-right">
-              <h3 className="text-lg font-bold text-foreground mb-4">تفاصيل الطلب</h3>
+            <div className="bg-primary/10 rounded-lg p-6 mb-6 text-start">
+              <h3 className="text-lg font-bold text-foreground mb-4">{tx("تفاصيل الطلب", "Order details")}</h3>
               
               <div className="space-y-3">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">رقم الطلب:</span>
+                  <span className="text-muted-foreground">{tx("رقم الطلب:", "Order number:")}</span>
                   <span className="font-mono text-primary">#{orderId?.slice(-8)}</span>
                 </div>
                 
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">اسم العميل:</span>
+                  <span className="text-muted-foreground">{tx("اسم العميل:", "Name:")}</span>
                   <span className="font-medium text-foreground">{orderData.customer_name}</span>
                 </div>
                 
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">رقم الهاتف:</span>
+                  <span className="text-muted-foreground">{tx("رقم الهاتف:", "Phone:")}</span>
                   <span className="font-medium text-foreground">
                     {orderData.customer_phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2')}
                   </span>
                 </div>
                 
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">العنوان:</span>
+                  <span className="text-muted-foreground">{tx("العنوان:", "Address:")}</span>
                   <span className="font-medium text-foreground">{orderData.city}, {orderData.country}</span>
                 </div>
                 
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">المبلغ الإجمالي:</span>
-                  <span className="font-bold text-primary">{orderData.total_amount} ريال</span>
+                  <span className="text-muted-foreground">{tx("المبلغ الإجمالي:", "Total:")}</span>
+                  <span className="font-bold text-primary">{orderData.total_amount} {tx("ريال", "SAR")}</span>
                 </div>
                 
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">حالة الطلب:</span>
+                  <span className="text-muted-foreground">{tx("حالة الطلب:", "Order status:")}</span>
                   <span className={`font-medium ${
                     orderData.payment_status === 'paid'
                       ? 'text-secondary'
@@ -353,10 +358,10 @@ const PaymentSuccess = () => {
                       : 'text-yellow-600'
                   }`}>
                     {orderData.payment_status === 'paid'
-                      ? 'مؤكد ومدفوع'
+                      ? tx("مؤكد ومدفوع", "Confirmed and paid")
                       : orderData.payment_status === 'failed'
-                      ? 'فشل الدفع'
-                      : 'بانتظار تأكيد الدفع...'}
+                      ? tx("فشل الدفع", "Payment failed")
+                      : tx("بانتظار تأكيد الدفع...", "Waiting for payment confirmation...")}
                   </span>
                 </div>
               </div>
@@ -366,53 +371,53 @@ const PaymentSuccess = () => {
             <div className="grid md:grid-cols-3 gap-4 mt-8">
               <div className="text-center p-4 bg-background/30 rounded-lg">
                 <Package className="w-8 h-8 text-primary mx-auto mb-2" />
-                <h3 className="font-semibold text-foreground mb-1">تحضير الطلب</h3>
-                <p className="text-sm text-muted-foreground">سيتم تحضير طلبك خلال 24 ساعة</p>
+                <h3 className="font-semibold text-foreground mb-1">{tx("تحضير الطلب", "Preparing your order")}</h3>
+                <p className="text-sm text-muted-foreground">{tx("نجهز طلبك للشحن", "We prepare your order for shipping")}</p>
               </div>
               
               <div className="text-center p-4 bg-background/30 rounded-lg">
                 <Truck className="w-8 h-8 text-primary mx-auto mb-2" />
-                <h3 className="font-semibold text-foreground mb-1">الشحن</h3>
-                <p className="text-sm text-muted-foreground">توصيل سريع</p>
+                <h3 className="font-semibold text-foreground mb-1">{tx("الشحن", "Shipping")}</h3>
+                <p className="text-sm text-muted-foreground">{tx("مجاني إلى جميع الدول التي نوصل إليها", "Free to every country we deliver to")}</p>
               </div>
               
               <div className="text-center p-4 bg-background/30 rounded-lg">
                 <Phone className="w-8 h-8 text-primary mx-auto mb-2" />
-                <h3 className="font-semibold text-foreground mb-1">التواصل</h3>
-                <p className="text-sm text-muted-foreground">سنتواصل معك قريباً لتأكيد التفاصيل</p>
+                <h3 className="font-semibold text-foreground mb-1">{tx("التواصل", "Contact")}</h3>
+                <p className="text-sm text-muted-foreground">{tx("نتواصل معك إذا احتجنا إلى أي تفاصيل", "We will contact you if we need any details")}</p>
               </div>
             </div>
           </Card>
 
           {/* Important Notes */}
           <Card className="bg-gradient-card border-border/50 shadow-medium p-6 mb-8">
-            <h2 className="text-xl font-bold text-foreground mb-4">معلومات مهمة</h2>
-            <div className="space-y-3 text-right">
+            <h2 className="text-xl font-bold text-foreground mb-4">{tx("معلومات مهمة", "Good to know")}</h2>
+            <div className="space-y-3 text-start">
               <div className="flex items-start gap-3">
                 <CheckCircle className="w-5 h-5 text-secondary mt-0.5 flex-shrink-0" />
-                <p className="text-muted-foreground">سيتم التواصل معك خلال 24 ساعة لتأكيد الطلب وموعد التسليم</p>
+                <p className="text-muted-foreground">{tx("مدة التوصيل التقديرية بعد الشحن: 2–5 أيام عمل داخل السعودية، و3–7 لبقية دول الخليج، و7–14 للدول الأخرى", "Estimated delivery after shipping: 2–5 business days in Saudi Arabia, 3–7 in other Gulf countries, 7–14 elsewhere")}</p>
               </div>
               <div className="flex items-start gap-3">
                 <CheckCircle className="w-5 h-5 text-secondary mt-0.5 flex-shrink-0" />
-                <p className="text-muted-foreground">التوصيل سريع</p>
+                <p className="text-muted-foreground">{tx("الشحن مجاني", "Shipping is free")}</p>
               </div>
               <div className="flex items-start gap-3">
                 <CheckCircle className="w-5 h-5 text-secondary mt-0.5 flex-shrink-0" />
-                <p className="text-muted-foreground">ضمان 30 يوم أو استرداد كامل للمبلغ</p>
+                <p className="text-muted-foreground">{tx("ضمان 30 يوم أو استرداد كامل للمبلغ", "30-day guarantee or a full refund")}</p>
               </div>
               <div className="flex items-start gap-3">
                 <CheckCircle className="w-5 h-5 text-secondary mt-0.5 flex-shrink-0" />
-                <p className="text-muted-foreground">يمكنك التواصل معنا في أي وقت لمتابعة طلبك</p>
+                <p className="text-muted-foreground">{tx("يمكنك التواصل معنا في أي وقت لمتابعة طلبك", "You can contact us at any time about your order")}</p>
               </div>
             </div>
           </Card>
 
           {/* Action Buttons */}
           <div className="flex justify-center">
-            <Link to="/">
+            <Link to={langPath("/")}>
               <Button size="lg" className="bg-gradient-primary hover:scale-105 transition-all duration-300">
-                <Home className="w-5 h-5 ml-2" />
-                العودة للمتجر
+                <Home className="w-5 h-5 me-2" />
+                {tx("العودة للمتجر", "Back to the store")}
               </Button>
             </Link>
           </div>
@@ -420,7 +425,7 @@ const PaymentSuccess = () => {
           {/* Contact Info */}
           <div className="mt-8 p-4 bg-primary/5 rounded-lg">
             <p className="text-sm text-muted-foreground">
-              في حالة وجود أي استفسارات، يمكنك التواصل معنا عبر البريد الإلكتروني
+              {tx("في حالة وجود أي استفسارات، يمكنك التواصل معنا عبر البريد الإلكتروني", "If you have any questions, you can contact us by email")}
             </p>
           </div>
         </div>

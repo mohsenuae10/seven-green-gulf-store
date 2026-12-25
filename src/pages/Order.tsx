@@ -1056,7 +1056,7 @@ const Order = () => {
               </Card>
               <Card className="p-3 text-center">
                 <Truck className="w-7 h-7 mx-auto mb-1.5 text-primary" />
-                <h3 className="font-semibold text-sm">{isAr ? "توصيل سريع" : "Fast Delivery"}</h3>
+                <h3 className="font-semibold text-sm">{isAr ? "شحن مجاني" : "Free Shipping"}</h3>
               </Card>
               <Card className="p-3 text-center">
                 <RotateCcw className="w-7 h-7 mx-auto mb-1.5 text-primary" />
@@ -1070,7 +1070,7 @@ const Order = () => {
                 {isAr ? "لماذا تطلب من سفن جرين؟" : "Why Order from Seven Green?"}
               </h2>
               <ul className="space-y-2">
-                <li>✅ {isAr ? "توصيل سريع" : "Fast delivery"}</li>
+                <li>✅ {isAr ? "شحن مجاني" : "Free shipping"}</li>
                 <li>✅ {isAr ? "ضمان استرجاع المال 30 يوم" : "30-day money-back guarantee"}</li>
                 <li>✅ {isAr ? "منتج أصلي" : "Original product"}</li>
                 <li>✅ {isAr ? "دعم العملاء عبر البريد الإلكتروني" : "Customer support by email"}</li>

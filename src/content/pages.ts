@@ -66,11 +66,11 @@ export const COMMON_FAQ = {
   shipping: {
     ar: {
       q: "كم يستغرق التوصيل وكم تكلفته؟",
-      a: "الشحن مجاني لجميع الدول التي نوصل إليها. نجهز الطلب عادة خلال يوم إلى يومي عمل، ثم يستغرق التوصيل تقريبًا 2–5 أيام عمل داخل السعودية، و3–7 أيام عمل لبقية دول الخليج، و7–14 يوم عمل للدول الأخرى.",
+      a: "الشحن مجاني لجميع الدول التي نوصل إليها. بعد شحن الطلب يستغرق التوصيل تقديريًا 2–5 أيام عمل داخل السعودية، و3–7 أيام عمل لبقية دول الخليج، و7–14 يوم عمل للدول الأخرى.",
     },
     en: {
       q: "How long does delivery take and what does it cost?",
-      a: "Shipping is free to every country we deliver to. We usually prepare an order within 1–2 business days. Delivery then takes about 2–5 business days in Saudi Arabia, 3–7 business days in the other Gulf countries and 7–14 business days elsewhere.",
+      a: "Shipping is free to every country we deliver to. Once an order has shipped, delivery takes an estimated 2–5 business days in Saudi Arabia, 3–7 business days in the other Gulf countries and 7–14 business days elsewhere.",
     },
   },
   payment: {
@@ -163,7 +163,7 @@ export const INFO_PAGES: Record<string, InfoPageData> = {
           h2: "كيف نعمل؟",
           ul: [
             "تطلب من الموقع وتدفع بالبطاقة أو آبل باي أو جوجل باي، وتتم معالجة الدفع عبر Stripe ولا نحتفظ ببيانات بطاقتك.",
-            "نجهز الطلب عادة خلال يوم إلى يومي عمل ثم نشحنه مجانًا.",
+            "نجهز طلبك ثم نشحنه إليك مجانًا.",
             "نصف المنتجات كما تظهر على عبواتها، ولا نقدمها على أنها علاج طبي.",
           ],
         },
@@ -194,7 +194,7 @@ export const INFO_PAGES: Record<string, InfoPageData> = {
           h2: "How we work",
           ul: [
             "You order on the website and pay by card, Apple Pay or Google Pay. Payments are processed by Stripe; we never store your card details.",
-            "We usually prepare an order within 1–2 business days and ship it free of charge.",
+            "We prepare your order and ship it to you free of charge.",
             "We describe the products as they are labelled and do not present them as a medical treatment.",
           ],
         },
