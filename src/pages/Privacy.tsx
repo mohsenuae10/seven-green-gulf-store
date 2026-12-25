@@ -58,6 +58,7 @@ const Privacy = () => {
                   <li>عنوان الشحن (المدينة، المنطقة، الدولة)</li>
                   <li>عنوان البريد الإلكتروني (إن قُدِّم)</li>
                   <li>بيانات الدفع (تُعالَج بشكل مشفر عبر Stripe ولا نحتفظ بها)</li>
+                  <li>نوع جهازك والخطوة التي وصلت إليها في صفحة الدفع، لتحسينها</li>
                 </ul>
               </section>
 
@@ -123,6 +124,7 @@ const Privacy = () => {
                   <li>Shipping address (city, region, country)</li>
                   <li>Email address (if provided)</li>
                   <li>Payment data (processed encrypted via Stripe — we do not store it)</li>
+                  <li>Your device type and the step you reached on the checkout page, to improve it</li>
                 </ul>
               </section>
 

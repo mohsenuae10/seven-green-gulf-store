@@ -6,6 +6,8 @@
 //                  the same row (no duplicates). No email is sent here.
 //   action "load": resumes an unpaid order from the link in the payment
 //                  reminder email (/order?id=<orderId>&t=<checkoutToken>).
+//   action "track": anonymous record of the steps reached on /order and the
+//                  device type (table checkout_visits). No personal data.
 // deno-lint-ignore-file no-explicit-any
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -20,6 +22,55 @@ import {
   upsertCheckoutOrder,
 } from "../_shared/checkout.ts";
 
+// Keep in step with CheckoutStep in src/lib/checkoutSteps.ts.
+const STEPS = [
+  "opened", "details_started", "details_done", "wallet_opened", "wallet_cancelled",
+  "card_started", "card_complete", "pay_pressed", "pay_failed",
+];
+const OS = ["iphone", "ipad", "android", "desktop"];
+const BROWSERS = [
+  "instagram", "snapchat", "tiktok", "facebook", "google_app", "samsung", "edge", "firefox", "chrome", "safari", "other",
+];
+const WALLETS = ["apple", "google", "other", "none"];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Only known words and numbers are stored, whatever the browser sends. */
+async function trackVisit(supabase: any, body: any): Promise<boolean> {
+  if (!isUuid(body.visitId) || !STEPS.includes(body.lastStep)) return false;
+  const steps: Record<string, number> = {};
+  for (const step of STEPS) {
+    const ms = body.steps?.[step];
+    if (Number.isFinite(ms) && ms >= 0 && ms <= DAY_MS) steps[step] = Math.round(ms);
+  }
+
+  const row: Record<string, unknown> = {
+    id: body.visitId,
+    updated_at: new Date().toISOString(),
+    os: OS.includes(body.os) ? body.os : "desktop",
+    browser: BROWSERS.includes(body.browser) ? body.browser : "other",
+    language: body.language === "en" ? "en" : "ar",
+    steps,
+    last_step: body.lastStep,
+  };
+  if (WALLETS.includes(body.wallet)) row.wallet = body.wallet;
+  if (/^[A-Z]{2}$/.test(body.country ?? "")) row.country = body.country;
+
+  // Link the visit to its order only with that order's own secret token.
+  if (isUuid(body.orderId) && isUuid(body.checkoutToken)) {
+    const { data: order } = await supabase
+      .from("orders")
+      .select("id")
+      .eq("id", body.orderId)
+      .eq("checkout_token", body.checkoutToken)
+      .maybeSingle();
+    if (order) row.order_id = order.id;
+  }
+
+  const { error } = await supabase.from("checkout_visits").upsert(row, { onConflict: "id" });
+  if (error) console.error("checkout-session track:", error.message);
+  return !error;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -29,6 +80,8 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
+
+    if (body?.action === "track") return jsonResponse({ success: await trackVisit(supabase, body) });
 
     if (body?.action === "load") {
       if (!isUuid(body.orderId) || !isUuid(body.checkoutToken)) {
