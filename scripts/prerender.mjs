@@ -130,7 +130,7 @@ fs.writeFileSync(
   path.join(dist, "llms.txt"),
   `# Seven Green (سفن جرين, 七绿, SEVENGREEN)
 
-> sevensgreen.com is an online store that sells Seven Green hair products: a solid, triangular green shampoo bar ("Seven Green soap") and a 500 ml liquid shampoo. Shipping is free. Payment by card, Apple Pay or Google Pay, charged in Saudi riyals (SAR). The products are cosmetic cleansers, not a treatment for hair loss.
+> sevensgreen.com is the official Seven Green online store. It sells Seven Green hair products: a solid, triangular green shampoo bar ("Seven Green soap") and a 500 ml liquid shampoo. Shipping is free. Payment by card, Apple Pay or Google Pay, charged in Saudi riyals (SAR). The products are cosmetic cleansers, not a treatment for hair loss.
 
 ## Products
 ${data.products

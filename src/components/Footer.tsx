@@ -41,8 +41,8 @@ const Footer = () => {
             </LangLink>
             <p className="text-muted-foreground text-sm leading-relaxed">
               {language === 'ar'
-                ? 'متجر سفن جرين: صابونة الشعر المثلثة والشامبو السائل بورق السرو الشرقي وعشبة الأوسمان، مع شحن مجاني.'
-                : 'Seven Green store: the triangular shampoo bar and the liquid shampoo with Platycladus leaf and usman grass, with free shipping.'}
+                ? 'متجر سفن جرين الرسمي: صابونة الشعر المثلثة والشامبو السائل بورق السرو الشرقي وعشبة الأوسمان، مع شحن مجاني.'
+                : 'Seven Green official store: the triangular shampoo bar and the liquid shampoo with Platycladus leaf and usman grass, with free shipping.'}
             </p>
           </div>
 

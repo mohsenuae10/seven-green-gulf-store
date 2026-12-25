@@ -13,6 +13,7 @@ export const storeSchema = () => ({
   name: "Seven Green",
   alternateName: ["سفن جرين", "سيفن جرين", "SEVENGREEN", "七绿", "Sevens Green"],
   url: SITE_URL,
+  description: "Seven Green official store – متجر سفن جرين الرسمي",
   logo: `${SITE_URL}/images/seven-green-icon.png`,
   email: CONTACT_INFO.email,
   contactPoint: {

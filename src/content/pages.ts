@@ -144,12 +144,12 @@ export const INFO_PAGES: Record<string, InfoPageData> = {
     related: ["/products", "/original-vs-fake", "/ingredients", "/faq"],
     ar: {
       nav: "من نحن",
-      title: "من نحن | متجر سفن جرين Seven Green (七绿)",
+      title: "من نحن | متجر سفن جرين الرسمي Seven Green (七绿)",
       description: "تعرّف على سفن جرين Seven Green (七绿): ما المنتجات التي يبيعها المتجر، وكيف نشحن الطلبات، وكيف تتواصل معنا.",
       h1: "عن سفن جرين ومتجرنا",
       intro: [
         "سفن جرين (Seven Green) اسم علامة للعناية بالشعر، ويُكتب على العبوات SEVENGREEN وبالصينية 七绿 (تُنطق تشي لو). أشهر منتجاتها صابونة الشعر الخضراء المثلثة.",
-        "sevensgreen.com متجر إلكتروني يبيع منتجات سفن جرين مباشرة للعملاء ويوصلها مجانًا إلى السعودية ودول الخليج وأكثر من مئة دولة.",
+        "sevensgreen.com هو متجر سفن جرين الرسمي على الإنترنت، يبيع المنتجات مباشرة للعملاء ويوصلها مجانًا إلى السعودية ودول الخليج وأكثر من مئة دولة.",
       ],
       blocks: [
         {
@@ -175,12 +175,12 @@ export const INFO_PAGES: Record<string, InfoPageData> = {
     },
     en: {
       nav: "About",
-      title: "About Seven Green (七绿) – The Brand and Our Store",
+      title: "About Seven Green (七绿) – The Official Store",
       description: "What Seven Green (七绿, SEVENGREEN) is, which hair products our store sells, how we ship orders and how to contact us.",
       h1: "About Seven Green and our store",
       intro: [
         "Seven Green is a hair-care brand name. On the packaging it is written SEVENGREEN and, in Chinese, 七绿 (Qī Lǜ), which literally means “seven green”. Its best-known product is a green, triangular shampoo bar.",
-        "sevensgreen.com is an online store that sells Seven Green products directly to customers, with free delivery to Saudi Arabia, the Gulf and more than one hundred countries.",
+        "sevensgreen.com is the official Seven Green online store. It sells the products directly to customers, with free delivery to Saudi Arabia, the Gulf and more than one hundred countries.",
       ],
       blocks: [
         {
@@ -730,9 +730,9 @@ export const navLabel = (path: string, language: "ar" | "en"): string => {
 /* ── Home page text ─────────────────────────────────────────────────────── */
 export const HOME = {
   ar: {
-    title: "سفن جرين | صابونة وشامبو سفن جرين الأصلي – شحن مجاني",
+    title: "متجر سفن جرين الرسمي | صابونة وشامبو سفن جرين الأصلي",
     description:
-      "اطلب صابونة سفن جرين المثلثة الأصلية وشامبو سفن جرين السائل 500 مل. شامبو بورق السرو الشرقي وعشبة الأوسمان، شحن مجاني ودفع آمن بالبطاقة وآبل باي.",
+      "متجر سفن جرين الرسمي: اطلب صابونة سفن جرين المثلثة الأصلية والشامبو السائل 500 مل. شامبو بورق السرو الشرقي وعشبة الأوسمان، شحن مجاني ودفع آمن بالبطاقة وآبل باي.",
     aboutTitle: "ما هي سفن جرين؟",
     about: [
       "سفن جرين (Seven Green أو 七绿) اشتهرت بصابونة الشعر الخضراء المثلثة: شامبو صلب يُرغى على الشعر المبلل ويُشطف مثل أي شامبو. يذكر غلافها ورق السرو الشرقي وعشبة الأوسمان، وهما من النباتات المستخدمة تقليديًا في غسل الشعر في آسيا.",
@@ -742,9 +742,9 @@ export const HOME = {
     faqTitle: "أسئلة شائعة",
   },
   en: {
-    title: "Seven Green Soap | Original Herbal Shampoo Bar – Free Shipping",
+    title: "Seven Green Official Store | Original Herbal Soap & Shampoo",
     description:
-      "Order the original triangular Seven Green soap and the 500 ml Seven Green liquid shampoo. Shampoo with Platycladus leaf and usman grass, free shipping, secure payment by card and Apple Pay.",
+      "Seven Green official store: order the original triangular Seven Green soap and the 500 ml Seven Green liquid shampoo. Shampoo with Platycladus leaf and usman grass, free shipping, secure payment by card and Apple Pay.",
     aboutTitle: "What is Seven Green?",
     about: [
       "Seven Green (七绿, SEVENGREEN) is best known for its green, triangular hair soap: a solid shampoo that you lather on wet hair and rinse out like any other shampoo. The box names Platycladus orientalis leaf (Cacumen Biotae) and usman grass, two plants traditionally used for washing hair in Asia.",
@@ -760,13 +760,13 @@ export const homeFaq = (language: "ar" | "en"): QA[] => faqOf(language, "what", 
 export const PRODUCTS_PAGE = {
   ar: {
     title: "منتجات سفن جرين: صابونة الشعر والشامبو السائل | الأسعار",
-    description: "اشترِ صابونة الشعر سفن جرين وشامبو سفن جرين السائل 500 مل. الأسعار الحالية وحالة التوفر مع شحن مجاني ودفع آمن.",
+    description: "متجر سفن جرين الرسمي: اشترِ صابونة الشعر وشامبو سفن جرين السائل 500 مل. الأسعار الحالية وحالة التوفر مع شحن مجاني ودفع آمن.",
     h1: "منتجات سفن جرين",
     intro: "صابونة شعر صلبة وشامبو سائل بورق السرو الشرقي وعشبة الأوسمان. الشحن مجاني.",
   },
   en: {
     title: "Seven Green Products: Soap Bar & Liquid Shampoo | Prices",
-    description: "Buy Seven Green soap (shampoo bar) and the 500 ml Seven Green liquid shampoo. Current prices and availability, free shipping and secure payment.",
+    description: "Seven Green official store: buy Seven Green soap (shampoo bar) and the 500 ml Seven Green liquid shampoo. Current prices and availability, free shipping and secure payment.",
     h1: "Seven Green products",
     intro: "A solid hair soap and a liquid shampoo with Platycladus leaf and usman grass. Shipping is free.",
   },
