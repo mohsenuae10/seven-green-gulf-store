@@ -1,16 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Lock, Minus, Plus, RefreshCw, ShoppingCart, Truck, Zap } from "lucide-react";
+import { Lock, RefreshCw, ShoppingCart, Truck, Zap } from "lucide-react";
 import FaqList from "@/components/FaqList";
 import LangLink from "@/components/LangLink";
+import OfferPicker from "@/components/offers/OfferPicker";
 import { PriceDisplay } from "@/components/PriceDisplay";
 import { ProductImageGallery } from "@/components/product/ProductImageGallery";
 import { Button } from "@/components/ui/button";
 import { COMMON_FAQ, navLabel } from "@/content/pages";
-import { useCart } from "@/contexts/CartContext";
 import { useStorefront } from "@/data/storefront";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useLangPath, useLanguage, type Language } from "@/hooks/useLanguage";
+import { useOfferChoice } from "@/hooks/useOfferChoice";
 import { useToast } from "@/hooks/use-toast";
 import { trackViewContent } from "@/lib/metaPixel";
 import Seo from "@/seo/Seo";
@@ -43,10 +44,9 @@ const ProductLanding = ({ productId, path, texts }: ProductLandingProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { getPriceData } = useCurrency();
-  const { addItem, setItemQuantity } = useCart();
   const { products, refreshed } = useStorefront();
-  const [qty, setQty] = useState(1);
   const product = products.find((p) => p.id === productId);
+  const choice = useOfferChoice(product);
   const missing = !product && refreshed;
 
   useEffect(() => {
@@ -63,20 +63,12 @@ const ProductLanding = ({ productId, path, texts }: ProductLandingProps) => {
   if (!product) return <div className="min-h-screen" />;
 
   const details = product.text[language];
-  const item = {
-    productId: product.id,
-    name: product.text.ar.name,
-    nameEn: product.text.en.name,
-    price: product.price,
-    image: product.images[0].url,
-  };
   const addToCart = () => {
-    addItem(item, qty);
-    toast({ title: isAr ? `✓ تمت الإضافة (${qty})` : `✓ Added (${qty})`, description: details.name });
+    choice.addToCart();
+    toast({ title: isAr ? `✓ تمت الإضافة (${choice.qty})` : `✓ Added (${choice.qty})`, description: details.name });
   };
-  // "Buy now" sets the exact chosen quantity (clicking it twice must not double the cart).
   const buyNow = () => {
-    setItemQuantity(item, qty);
+    choice.putInCart();
     navigate(langPath("/order"));
   };
   const trust = [
@@ -108,18 +100,11 @@ const ProductLanding = ({ productId, path, texts }: ProductLandingProps) => {
             <p className="mt-3 text-lg text-[#46523F] leading-loose">{text.subheadline}</p>
             <PriceDisplay {...getPriceData(product.price)} className="mt-5 text-4xl font-black text-primary" />
 
-            <div className="mt-5 flex flex-col sm:flex-row gap-3">
-              <div className="flex items-center justify-between border border-gray-200 rounded-xl bg-gray-50 h-14 sm:w-36">
-                <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label={isAr ? "إنقاص الكمية" : "Decrease quantity"} className="w-12 h-full flex items-center justify-center text-gray-600">
-                  <Minus className="w-4 h-4" />
-                </button>
-                <span className="font-bold">{qty}</span>
-                <button type="button" onClick={() => setQty((q) => q + 1)} aria-label={isAr ? "زيادة الكمية" : "Increase quantity"} className="w-12 h-full flex items-center justify-center text-gray-600">
-                  <Plus className="w-4 h-4" />
-                </button>
-              </div>
-              <Button data-early={`buy:${product.id}`} onClick={buyNow} disabled={!product.inStock} className="flex-1 h-14 rounded-xl text-lg font-extrabold bg-primary hover:bg-primary/90 text-white">
+            <div className="mt-5 space-y-4">
+              <OfferPicker product={product} choice={choice} />
+              <Button data-early={`buy:${product.id}`} onClick={buyNow} disabled={!product.inStock} className="w-full h-14 rounded-xl text-lg font-extrabold bg-primary hover:bg-primary/90 text-white">
                 {product.inStock ? (isAr ? "اشترِ الآن" : "Buy now") : isAr ? "نفدت الكمية" : "Out of stock"}
+                {product.inStock && <PriceDisplay {...getPriceData(choice.total)} className="ms-2 [&_img]:brightness-0 [&_img]:invert [&_.tabular-nums]:!font-extrabold" />}
               </Button>
             </div>
             <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#46523F]">
@@ -187,7 +172,7 @@ const ProductLanding = ({ productId, path, texts }: ProductLandingProps) => {
 
       <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-100 shadow-2xl pb-[env(safe-area-inset-bottom)]">
         <div className="container mx-auto px-3 py-2.5 max-w-2xl flex items-center gap-2">
-          <PriceDisplay {...getPriceData(product.price * qty)} className="flex-1 text-lg font-black text-primary" />
+          <PriceDisplay {...getPriceData(choice.total)} className="flex-1 text-lg font-black text-primary" />
           <Button data-early={`add:${product.id}`} variant="outline" onClick={addToCart} disabled={!product.inStock} className="h-11 gap-1.5 rounded-full border-primary text-primary hover:bg-primary hover:text-white text-sm font-semibold px-4">
             <ShoppingCart className="w-4 h-4" />
             {isAr ? "أضف للسلة" : "Add to cart"}

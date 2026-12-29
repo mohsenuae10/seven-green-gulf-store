@@ -1,6 +1,8 @@
 import { useCart } from "@/contexts/CartContext";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useCurrency } from "@/hooks/useCurrency";
+import OfferNudge from "@/components/offers/OfferNudge";
+import { SaveBadge, WasPrice } from "@/components/offers/OfferPrices";
 import { PriceDisplay } from "@/components/PriceDisplay";
 import { Button } from "@/components/ui/button";
 import { ShoppingCart, X, Plus, Minus, Trash2, ShoppingBag } from "lucide-react";
@@ -11,7 +13,7 @@ import { useState, useEffect } from "react";
 const CartDrawer = () => {
   const { language } = useLanguage();
   const { getPriceData } = useCurrency();
-  const { items, removeItem, updateQty, totalItems, totalPrice } = useCart();
+  const { items, removeItem, updateQty, totalItems, totalPrice, totalSaved, linePrice } = useCart();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
@@ -102,7 +104,10 @@ const CartDrawer = () => {
                     {language === 'ar' ? item.name : item.nameEn}
                   </p>
                   <p className="text-primary font-bold text-sm mt-1">
-                    <PriceDisplay {...getPriceData(item.price)} />
+                    <PriceDisplay {...getPriceData(linePrice(item.productId).total)} />
+                    {linePrice(item.productId).total < linePrice(item.productId).subtotal && (
+                      <WasPrice amount={linePrice(item.productId).subtotal} className="ms-2" />
+                    )}
                   </p>
                   <div className={`flex items-center gap-2 mt-2 ${language === 'ar' ? 'flex-row-reverse' : ''}`}>
                     <div className="flex items-center border border-gray-200 rounded-full overflow-hidden bg-white">
@@ -136,11 +141,13 @@ const CartDrawer = () => {
         {/* Footer */}
         {items.length > 0 && (
           <div className="border-t border-gray-100 px-5 py-4 space-y-3 bg-white">
+            <OfferNudge />
             <div className="flex items-center justify-between">
               <span className="text-gray-600 font-medium">
                 {language === 'ar' ? 'الإجمالي:' : 'Total:'}
               </span>
-              <span className="text-xl font-black text-primary">
+              <span className="flex items-center gap-2 text-xl font-black text-primary">
+                {totalSaved > 0 && <SaveBadge amount={totalSaved} />}
                 <PriceDisplay {...getPriceData(totalPrice)} />
               </span>
             </div>

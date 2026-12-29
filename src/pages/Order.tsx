@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import Seo from "@/seo/Seo";
 import { trackGoogleAdsConversion } from "@/lib/googleAds";
@@ -25,7 +26,10 @@ import MobileNav from "@/components/MobileNav";
 import MobileOptimized from "@/components/MobileOptimized";
 import PaymentMethods from "@/components/PaymentMethods";
 import TrustBadges from "@/components/TrustBadges";
+import OfferNudge from "@/components/offers/OfferNudge";
+import { SaveBadge, WasPrice } from "@/components/offers/OfferPrices";
 import { PriceDisplay } from "@/components/PriceDisplay";
+import { OFFERS_QUERY_KEY } from "@/hooks/useOffers";
 import { supabase } from "@/integrations/supabase/client";
 import StripePaymentForm, { type ExpressDetails, type PreparedPayment } from "@/components/checkout/StripePaymentForm";
 import { trackInitiateCheckout } from "@/lib/metaPixel";
@@ -122,7 +126,8 @@ const Order = () => {
   const { language, t } = useLanguage();
   const isAr = language === "ar";
   const langPath = useLangPath();
-  const { items, updateQty, removeItem, totalPrice, replaceCart } = useCart();
+  const { items, updateQty, removeItem, totalPrice, totalSaved, linePrice, replaceCart } = useCart();
+  const queryClient = useQueryClient();
   const { getPriceData, selectedCurrency, formatPrice } = useCurrency();
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -417,6 +422,8 @@ const Order = () => {
           return server ? { ...i, price: Number(server.unitPrice) } : i;
         })
       );
+      // The offers may be what changed.
+      queryClient.invalidateQueries({ queryKey: OFFERS_QUERY_KEY });
     }
 
     return {
@@ -544,7 +551,14 @@ const Order = () => {
                     <div className="flex-1 min-w-0">
                       <p className="text-[15px] font-bold leading-snug line-clamp-2">{isAr ? item.name : item.nameEn}</p>
                       <p className="text-[13px] text-[#5B6656] flex items-center gap-1">
-                        <PriceDisplay {...getPriceData(item.price)} /> {isAr ? "للقطعة" : "each"}
+                        {linePrice(item.productId).total < linePrice(item.productId).subtotal ? (
+                          <>
+                            <b className="text-[#1F2A1B]"><PriceDisplay {...getPriceData(linePrice(item.productId).total)} className="[&_.tabular-nums]:!font-extrabold" /></b>
+                            <WasPrice amount={linePrice(item.productId).subtotal} className="ms-1" />
+                          </>
+                        ) : (
+                          <><PriceDisplay {...getPriceData(item.price)} /> {isAr ? "للقطعة" : "each"}</>
+                        )}
                       </p>
                     </div>
                     <div className="flex items-center rounded-full border border-[#DDE5D8] bg-white shrink-0">
@@ -572,7 +586,14 @@ const Order = () => {
                     </div>
                   </div>
                 ))}
+                <OfferNudge disabled={processing} />
                 <div className="border-t border-dashed border-[#DDE5D8] pt-2.5 space-y-1.5">
+                  {totalSaved > 0 && (
+                    <div className="flex justify-between text-sm text-[#5B6656]">
+                      <span>{isAr ? "خصم العرض" : "Offer discount"}</span>
+                      <SaveBadge amount={totalSaved} />
+                    </div>
+                  )}
                   <div className="flex justify-between text-sm text-[#5B6656]">
                     <span>{isAr ? "الشحن" : "Shipping"}</span>
                     <span className="font-bold text-[#2F6B2A]">{isAr ? "مجاني" : "Free"}</span>
@@ -839,7 +860,7 @@ const Order = () => {
                           <div className="flex-1 min-w-0">
                             <p className="font-semibold text-sm truncate">{isAr ? item.name : item.nameEn}</p>
                             <p className="text-primary text-sm font-bold">
-                              <PriceDisplay {...getPriceData(item.price * item.quantity)} />
+                              <PriceDisplay {...getPriceData(linePrice(item.productId).total)} />
                             </p>
                           </div>
                           <div className="flex items-center border border-gray-200 rounded-full overflow-hidden bg-white">
@@ -876,7 +897,15 @@ const Order = () => {
                       ))}
                     </div>
 
+                    <OfferNudge disabled={processing} />
+
                     <div className="border-t pt-3 space-y-1.5 text-sm">
+                      {totalSaved > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>{isAr ? "خصم العرض" : "Offer discount"}</span>
+                          <SaveBadge amount={totalSaved} />
+                        </div>
+                      )}
                       <div className="flex justify-between text-muted-foreground">
                         <span>{isAr ? "الشحن" : "Shipping"}</span>
                         <span className="font-semibold text-green-600">{isAr ? "مجاني" : "Free"}</span>

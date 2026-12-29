@@ -1,32 +1,27 @@
-import { useState } from "react";
 import { ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import OfferPicker from "@/components/offers/OfferPicker";
 import { PriceDisplay } from "@/components/PriceDisplay";
 import PaymentMethods from "@/components/PaymentMethods";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useLanguage } from "@/hooks/useLanguage";
-import { ProductQuantitySelector } from "./ProductQuantitySelector";
+import type { OfferChoice } from "@/hooks/useOfferChoice";
+import type { StoreProduct } from "@/data/storefront";
 
 interface ProductInfoProps {
-  productId: string;
-  productName: string;
-  price: number;
-  /** null = quantity not tracked. */
-  stock: number | null;
-  inStock: boolean;
-  description: string;
-  onAddToCart: (quantity: number) => void;
-  onBuyNow: (quantity: number) => void;
+  product: StoreProduct;
+  choice: OfferChoice;
+  onAddToCart: () => void;
+  onBuyNow: () => void;
 }
 
-export const ProductInfo = ({
-  productId, productName, price, stock, inStock, description, onAddToCart, onBuyNow,
-}: ProductInfoProps) => {
+export const ProductInfo = ({ product, choice, onAddToCart, onBuyNow }: ProductInfoProps) => {
   const { language } = useLanguage();
   const isAr = language === "ar";
   const { getPriceData } = useCurrency();
-  const [quantity, setQuantity] = useState(1);
+  const { id: productId, price, inStock } = product;
+  const { name: productName, description } = product.text[language];
 
   return (
     <div className="space-y-5">
@@ -45,29 +40,21 @@ export const ProductInfo = ({
         <Badge variant="outline">{isAr ? "شحن مجاني" : "Free shipping"}</Badge>
       </div>
 
-      <div className="space-y-3 text-[#46523F] leading-loose">
-        {description.split(/\n+/).filter((p) => p.trim()).map((p) => <p key={p}>{p}</p>)}
-      </div>
-
-      <ProductQuantitySelector
-        quantity={quantity}
-        onQuantityChange={setQuantity}
-        maxQuantity={stock ?? 99}
-        inStock={inStock}
-      />
+      <OfferPicker product={product} choice={choice} />
 
       <div className="space-y-3">
         <Button
-          onClick={() => onBuyNow(quantity)}
+          onClick={onBuyNow}
           data-early={`buy:${productId}`}
           size="lg"
           className="w-full h-14 rounded-xl text-lg font-extrabold bg-primary hover:bg-primary/90 text-white"
           disabled={!inStock}
         >
           {isAr ? "اشترِ الآن" : "Buy now"}
+          <PriceDisplay {...getPriceData(choice.total)} className="ms-2 [&_img]:brightness-0 [&_img]:invert [&_.tabular-nums]:!font-extrabold" />
         </Button>
         <Button
-          onClick={() => onAddToCart(quantity)}
+          onClick={onAddToCart}
           data-early={`add:${productId}`}
           variant="outline"
           size="lg"
@@ -77,6 +64,10 @@ export const ProductInfo = ({
           <ShoppingCart className="w-5 h-5" />
           {isAr ? "أضف إلى السلة" : "Add to cart"}
         </Button>
+      </div>
+
+      <div className="space-y-3 text-[#46523F] leading-loose">
+        {description.split(/\n+/).filter((p) => p.trim()).map((p) => <p key={p}>{p}</p>)}
       </div>
 
       <PaymentMethods />

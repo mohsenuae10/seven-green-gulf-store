@@ -6,6 +6,7 @@ import HomeBanner from "@/components/HomeBanner";
 import BottomBanner from "@/components/BottomBanner";
 import FaqList from "@/components/FaqList";
 import LangLink from "@/components/LangLink";
+import OffersSection from "@/components/offers/OffersSection";
 import ProductCard from "@/components/ProductCard";
 import { useLanguage, useLangPath } from "@/hooks/useLanguage";
 import { HOME, homeFaq, navLabel } from "@/content/pages";
@@ -187,6 +188,10 @@ const Index = () => {
                   ))}
                 </div>
               )}
+
+              <div className="mt-12">
+                <OffersSection />
+              </div>
             </div>
           </section>
 

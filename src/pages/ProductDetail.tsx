@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Lock, Minus, Package, Plus, RefreshCw, ShoppingCart, Truck, Zap } from "lucide-react";
 import Footer from "@/components/Footer";
@@ -12,10 +12,10 @@ import { ProductInfo } from "@/components/product/ProductInfo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { COMMON_FAQ, navLabel } from "@/content/pages";
-import { useCart } from "@/contexts/CartContext";
 import { useStorefront } from "@/data/storefront";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useLangPath, useLanguage } from "@/hooks/useLanguage";
+import { useOfferChoice } from "@/hooks/useOfferChoice";
 import { useToast } from "@/hooks/use-toast";
 import { imageProps } from "@/lib/image";
 import { trackViewContent } from "@/lib/metaPixel";
@@ -38,12 +38,12 @@ const ProductDetail = () => {
   const langPath = useLangPath();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { addItem, setItemQuantity } = useCart();
   const { getPriceData } = useCurrency();
   const { products, loading, refreshed } = useStorefront();
-  const [qty, setQty] = useState(1);
 
   const product = products.find((p) => p.id === id);
+  const choice = useOfferChoice(product);
+  const { qty, setQty } = choice;
 
   useEffect(() => {
     if (!product) return;
@@ -99,21 +99,13 @@ const ProductDetail = () => {
   ];
   // Delivery and payment questions are the last thing buyers want to know: always shown.
   const faq = [...text.faq, ...[COMMON_FAQ.shipping, COMMON_FAQ.payment, COMMON_FAQ.returns].map((f) => f[language])];
-  const cartItem = {
-    productId: product.id,
-    name: product.text.ar.name,
-    nameEn: product.text.en.name,
-    price: product.price,
-    image,
-  };
 
-  const addToCart = (quantity: number) => {
-    addItem(cartItem, quantity);
-    toast({ title: isAr ? `تمت الإضافة ✓ (${quantity})` : `Added to cart ✓ (${quantity})`, description: text.name });
+  const addToCart = () => {
+    choice.addToCart();
+    toast({ title: isAr ? `تمت الإضافة ✓ (${qty})` : `Added to cart ✓ (${qty})`, description: text.name });
   };
-  // "Buy now" sets the exact chosen quantity (never adds on top).
-  const buyNow = (quantity: number) => {
-    setItemQuantity(cartItem, quantity);
+  const buyNow = () => {
+    choice.putInCart();
     navigate(langPath("/order"));
   };
 
@@ -145,12 +137,8 @@ const ProductDetail = () => {
               <ProductImageGallery key={product.id} images={product.images} productName={text.name} />
               <ProductInfo
                 key={`info-${product.id}`}
-                productId={product.id}
-                productName={text.name}
-                price={product.price}
-                stock={product.stock}
-                inStock={product.inStock}
-                description={text.description}
+                product={product}
+                choice={choice}
                 onAddToCart={addToCart}
                 onBuyNow={buyNow}
               />
@@ -226,7 +214,7 @@ const ProductDetail = () => {
           <div className="hidden min-[420px]:flex items-center border border-gray-200 rounded-full overflow-hidden bg-gray-50 shrink-0">
             <button
               type="button"
-              onClick={() => setQty((q) => Math.max(1, q - 1))}
+              onClick={() => setQty(Math.max(1, qty - 1))}
               aria-label={isAr ? "إنقاص الكمية" : "Decrease quantity"}
               className="w-10 h-11 flex items-center justify-center hover:bg-gray-100 text-gray-600"
             >
@@ -235,7 +223,7 @@ const ProductDetail = () => {
             <span className="w-7 text-center text-sm font-bold text-gray-900">{qty}</span>
             <button
               type="button"
-              onClick={() => setQty((q) => q + 1)}
+              onClick={() => setQty(Math.min(product.stock ?? 99, qty + 1))}
               aria-label={isAr ? "زيادة الكمية" : "Increase quantity"}
               className="w-10 h-11 flex items-center justify-center hover:bg-gray-100 text-gray-600"
             >
@@ -246,7 +234,7 @@ const ProductDetail = () => {
             variant="outline"
             className="flex-1 h-11 gap-1.5 rounded-full border-primary text-primary hover:bg-primary hover:text-white text-sm font-semibold"
             data-early={`add:${product.id}`}
-            onClick={() => addToCart(qty)}
+            onClick={addToCart}
             disabled={!product.inStock}
           >
             <ShoppingCart className="w-4 h-4" />
@@ -255,13 +243,13 @@ const ProductDetail = () => {
           <Button
             className="flex-1 h-11 gap-1.5 rounded-full bg-primary hover:bg-primary/90 text-white font-bold text-sm"
             data-early={`buy:${product.id}`}
-            onClick={() => buyNow(qty)}
+            onClick={buyNow}
             disabled={!product.inStock}
           >
             <Zap className="w-4 h-4" />
             {isAr ? "اشترِ الآن" : "Buy now"}
             <span className="ms-1">
-              <PriceDisplay {...getPriceData(product.price * qty)} className="[&_img]:brightness-0 [&_img]:invert" />
+              <PriceDisplay {...getPriceData(choice.total)} className="[&_img]:brightness-0 [&_img]:invert" />
             </span>
           </Button>
         </div>

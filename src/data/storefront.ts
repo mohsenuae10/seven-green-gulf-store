@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Language } from "@/hooks/useLanguage";
+import { OFFERS_SECTION } from "../../supabase/functions/_shared/offers";
 
 /**
  * Everything the public pages show (products, photos, texts, banners, theme),
@@ -38,7 +39,7 @@ export interface Storefront {
 }
 
 const FALLBACK_IMAGE = "/images/sevengreen-logo.webp";
-const PUBLIC_SECTIONS = ["homepage_banner", "homepage_bottom_banner", "store_theme"];
+const PUBLIC_SECTIONS = ["homepage_banner", "homepage_bottom_banner", "store_theme", OFFERS_SECTION];
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const list = <T,>(v: unknown, map: (item: any) => T | null): T[] =>

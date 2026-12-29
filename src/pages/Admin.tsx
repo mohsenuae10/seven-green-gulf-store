@@ -10,6 +10,7 @@ import { AdminSidebar, AdminBottomNav, menuItems } from "@/components/admin/Admi
 import { OrdersManagement } from "@/components/admin/OrdersManagement";
 import { ProductsManagement } from "@/components/admin/ProductsManagement";
 import BannerManagement from "@/components/admin/BannerManagement";
+import OffersManagement from "@/components/admin/OffersManagement";
 import ThemeManagement from "@/components/admin/ThemeManagement";
 import { AnalyticsDashboard } from "@/components/admin/AnalyticsDashboard";
 import { ShippingManagement } from "@/components/admin/ShippingManagement";
@@ -180,6 +181,8 @@ const Admin = () => {
         return <ProductsManagement />;
       case "banner":
         return <BannerManagement />;
+      case "offers":
+        return <OffersManagement />;
       case "theme":
         return <ThemeManagement />;
       case "admin-requests":

@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { useOffers } from "@/hooks/useOffers";
 import { trackAddToCart } from "@/lib/metaPixel";
+import { priceCart } from "../../supabase/functions/_shared/offers";
 
 export interface CartItem {
   productId: string;
@@ -21,7 +23,12 @@ interface CartContextType {
   updateQty: (productId: string, qty: number) => void;
   clearCart: () => void;
   totalItems: number;
+  /** What the customer pays, offers included. */
   totalPrice: number;
+  /** How much the offers take off the normal prices. */
+  totalSaved: number;
+  /** Price of one cart line: normal and with offers. */
+  linePrice: (productId: string) => { subtotal: number; total: number };
 }
 
 const CartContext = createContext<CartContextType | null>(null);
@@ -29,6 +36,7 @@ const CartContext = createContext<CartContextType | null>(null);
 const STORAGE_KEY = "sg_cart";
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
+  const offers = useOffers();
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -50,7 +58,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     trackAddToCart({
       contentId: item.productId,
       contentName: item.nameEn || item.name,
-      value: item.price * qty,
+      value: priceCart([{ productId: item.productId, quantity: qty, unitPrice: item.price }], offers).total,
       quantity: qty,
     });
     setItems(prev => {
@@ -71,7 +79,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     trackAddToCart({
       contentId: item.productId,
       contentName: item.nameEn || item.name,
-      value: item.price * quantity,
+      value: priceCart([{ productId: item.productId, quantity, unitPrice: item.price }], offers).total,
       quantity,
     });
     setItems(prev =>
@@ -96,10 +104,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const clearCart = () => setItems([]);
 
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);
-  const totalPrice = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const priced = priceCart(items.map((i) => ({ productId: i.productId, quantity: i.quantity, unitPrice: i.price })), offers);
+  const linePrice = (productId: string) => priced.lines.find((l) => l.productId === productId) ?? { subtotal: 0, total: 0 };
 
   return (
-    <CartContext.Provider value={{ items, addItem, setItemQuantity, replaceCart, removeItem, updateQty, clearCart, totalItems, totalPrice }}>
+    <CartContext.Provider value={{ items, addItem, setItemQuantity, replaceCart, removeItem, updateQty, clearCart, totalItems, totalPrice: priced.total, totalSaved: priced.saved, linePrice }}>
       {children}
     </CartContext.Provider>
   );

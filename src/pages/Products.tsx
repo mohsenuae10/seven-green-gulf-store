@@ -3,6 +3,7 @@ import Footer from "@/components/Footer";
 import MobileNav from "@/components/MobileNav";
 import ProductCard from "@/components/ProductCard";
 import MiniCartBar from "@/components/MiniCartBar";
+import OffersSection from "@/components/offers/OffersSection";
 import PageBreadcrumb from "@/components/PageBreadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PRODUCTS_PAGE, navLabel } from "@/content/pages";
@@ -82,6 +83,10 @@ const Products = () => {
               ))}
             </div>
           )}
+
+          <div className="mt-10">
+            <OffersSection />
+          </div>
         </main>
 
         <Footer />

@@ -1,5 +1,6 @@
 // Shared checkout helpers used by checkout-session and create-payment-intent.
 // deno-lint-ignore-file no-explicit-any
+import { OFFERS_SECTION, normalizeOffers, priceCart } from "./offers.ts";
 
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -41,7 +42,10 @@ export interface CustomerInput {
 export interface ResolvedItem {
   productId: string;
   quantity: number;
+  /** Normal price of one piece, before offers. */
   unitPrice: number;
+  /** What the customer pays for this line, offers included. */
+  lineTotal: number;
   name: string;
   imageUrl: string | null;
 }
@@ -54,7 +58,7 @@ export const normalizePhone = (raw?: string): string => {
 
 export const phoneDigitCount = (phone: string) => phone.replace(/\D/g, "").length;
 
-/** Looks every cart line up in the DB so prices always come from the server. */
+/** Looks every cart line up in the DB so prices and offers always come from the server. */
 export async function resolveCart(supabase: any, cartItems: unknown): Promise<ResolvedItem[]> {
   if (!Array.isArray(cartItems) || cartItems.length === 0) {
     throw new CheckoutError("السلة فارغة", "empty_cart");
@@ -70,12 +74,15 @@ export async function resolveCart(supabase: any, cartItems: unknown): Promise<Re
     qtyById.set(item.productId, (qtyById.get(item.productId) ?? 0) + qty);
   }
 
-  const { data: products, error } = await supabase
-    .from("products")
-    .select("id, name, price, image_url")
-    .in("id", [...qtyById.keys()])
-    .eq("is_active", true);
-  if (error) throw error;
+  const [{ data: products, error }, { data: offersRow, error: offersError }] = await Promise.all([
+    supabase
+      .from("products")
+      .select("id, name, price, image_url")
+      .in("id", [...qtyById.keys()])
+      .eq("is_active", true),
+    supabase.from("site_content").select("content").eq("section", OFFERS_SECTION).maybeSingle(),
+  ]);
+  if (error || offersError) throw error || offersError;
 
   const resolved: ResolvedItem[] = [];
   for (const [productId, quantity] of qtyById) {
@@ -85,15 +92,18 @@ export async function resolveCart(supabase: any, cartItems: unknown): Promise<Re
       productId,
       quantity,
       unitPrice: Number(p.price),
+      lineTotal: 0,
       name: p.name,
       imageUrl: p.image_url ?? null,
     });
   }
+  const { lines } = priceCart(resolved, normalizeOffers(offersRow?.content));
+  resolved.forEach((item, i) => (item.lineTotal = lines[i].total));
   return resolved;
 }
 
 export const cartTotal = (items: ResolvedItem[]) =>
-  Math.round(items.reduce((s, i) => s + i.unitPrice * i.quantity, 0) * 100) / 100;
+  Math.round(items.reduce((s, i) => s + i.lineTotal, 0) * 100) / 100;
 
 export interface UpsertResult {
   id: string;
@@ -182,8 +192,8 @@ export async function upsertCheckoutOrder(
       product_name: i.name,
       product_image_url: i.imageUrl,
       quantity: i.quantity,
-      unit_price: i.unitPrice,
-      total_price: Math.round(i.unitPrice * i.quantity * 100) / 100,
+      unit_price: Math.round((i.lineTotal / i.quantity) * 100) / 100,
+      total_price: i.lineTotal,
     })),
   );
   if (itemsError) console.error("order_items insert failed:", itemsError);

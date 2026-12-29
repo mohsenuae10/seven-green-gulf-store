@@ -1,7 +1,7 @@
 import { User } from '@supabase/supabase-js';
 import {
   LayoutDashboard, ShoppingCart, Package,
-  LogOut, Truck, UserPlus, Image, Palette,
+  LogOut, Truck, UserPlus, Image, Palette, Tag,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -17,6 +17,7 @@ export const menuItems = [
   { id: "orders",         label: "الطلبات",     icon: ShoppingCart },
   { id: "shipping",       label: "الشحن",       icon: Truck },
   { id: "products",       label: "المنتجات",    icon: Package },
+  { id: "offers",         label: "العروض",      icon: Tag },
   { id: "banner",         label: "البنر",       icon: Image },
   { id: "theme",          label: "المظهر",      icon: Palette },
   { id: "admin-requests", label: "المسؤولين",   icon: UserPlus },
