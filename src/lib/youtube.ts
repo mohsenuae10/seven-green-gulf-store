@@ -10,25 +10,50 @@ export function isYouTubeUrl(url: string): boolean {
   return getYouTubeVideoId(url) !== null;
 }
 
-/** Muted, looping, chrome-less embed URL suitable for use as a background video. */
-export function getYouTubeBackgroundEmbedUrl(url: string): string | null {
-  const id = getYouTubeVideoId(url);
-  if (!id) return null;
-  const params = new URLSearchParams({
-    autoplay: "1",
-    mute: "1",
-    loop: "1",
-    playlist: id,
-    controls: "0",
-    showinfo: "0",
-    modestbranding: "1",
-    rel: "0",
-    iv_load_policy: "3",
-    disablekb: "1",
-    playsinline: "1",
-    fs: "0",
-    cc_load_policy: "0",
-    enablejsapi: "0",
+/* ─── YouTube IFrame Player API ──────────────────────────── */
+export interface YouTubePlayer {
+  playVideo(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
+  getCurrentTime(): number;
+  getDuration(): number;
+  getPlayerState(): number;
+  destroy(): void;
+}
+
+interface YouTubeApi {
+  Player: new (
+    element: HTMLElement,
+    options: {
+      videoId: string;
+      width: string;
+      height: string;
+      playerVars: Record<string, string | number>;
+      events: {
+        onReady: (event: { target: YouTubePlayer }) => void;
+        onStateChange: (event: { target: YouTubePlayer; data: number }) => void;
+      };
+    },
+  ) => YouTubePlayer;
+}
+
+/** Player state codes, as documented by the YouTube IFrame API. */
+export const YT_STATE = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 } as const;
+
+type YouTubeWindow = Window & { YT?: YouTubeApi; onYouTubeIframeAPIReady?: () => void };
+
+let apiPromise: Promise<YouTubeApi> | null = null;
+
+/** Loads YouTube's player script once, however many videos the page shows. */
+export function loadYouTubeApi(): Promise<YouTubeApi> {
+  apiPromise ??= new Promise<YouTubeApi>((resolve, reject) => {
+    const w = window as YouTubeWindow;
+    if (w.YT?.Player) { resolve(w.YT); return; }
+    w.onYouTubeIframeAPIReady = () => resolve(w.YT!);
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.async = true;
+    script.onerror = () => { apiPromise = null; reject(new Error("YouTube API failed to load")); };
+    document.head.appendChild(script);
   });
-  return `https://www.youtube.com/embed/${id}?${params.toString()}`;
+  return apiPromise;
 }
