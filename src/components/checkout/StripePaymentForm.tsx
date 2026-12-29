@@ -348,6 +348,10 @@ const CheckoutForm = ({
     () => ({
       buttonHeight: 48,
       buttonType: { applePay: "buy", googlePay: "buy" },
+      // By default Stripe hides Google Pay from most Android customers, even where it
+      // works. "always" shows it on every phone that supports it; a customer who has
+      // not set it up yet signs in first. iPhone keeps Stripe's default.
+      ...(expectedWallet === "google" && { paymentMethods: { googlePay: "always" as const } }),
       // Fixed on purpose: always ask for everything. Switching these off once the
       // form was filled (to avoid asking twice) made Apple Pay's sheet stop
       // opening on iPhone: tapping the button did nothing.
