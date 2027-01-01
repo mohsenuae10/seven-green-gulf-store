@@ -175,7 +175,7 @@ const ProductDetail = () => {
               {[
                 { icon: Truck, ar: "شحن مجاني", en: "Free shipping" },
                 { icon: Lock, ar: "دفع آمن ومشفر", en: "Secure payment" },
-                { icon: RefreshCw, ar: "ضمان 30 يوم", en: "30-day guarantee" },
+                { icon: RefreshCw, ar: "ضمان استرجاع خلال 30 يومًا", en: "30-day return guarantee" },
               ].map((b) => (
                 <li key={b.en} className="p-3">
                   <b.icon className="w-7 h-7 mx-auto mb-2 text-primary" />

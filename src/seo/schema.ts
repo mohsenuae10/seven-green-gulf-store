@@ -1,7 +1,7 @@
 import type { Language } from "@/hooks/useLanguage";
 import { CONTACT_INFO } from "@/config/contact";
 import type { StoreProduct } from "@/data/storefront";
-import { SITE_URL, absoluteUrl, productPath } from "./config";
+import { SHAMPOO_ID, SOAP_ID, SITE_URL, absoluteUrl, productPath } from "./config";
 
 const ORG_ID = `${SITE_URL}/#store`;
 
@@ -71,7 +71,14 @@ export const productSchema = (p: StoreProduct, language: Language) => {
     url,
     sku: productPath(p.id).replace("/product/", ""),
     brand: { "@type": "Brand", name: "Seven Green", alternateName: ["SEVENGREEN", "七绿", "سفن جرين"] },
-    category: language === "ar" ? "العناية بالشعر > شامبو" : "Hair Care > Shampoo",
+    // Google Product Taxonomy: Hair Care > Shampoo & Conditioner > Shampoo.
+    ...([SOAP_ID, SHAMPOO_ID].includes(p.id) && {
+      category: {
+        "@type": "CategoryCode",
+        inCodeSet: "https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt",
+        codeValue: "543615",
+      },
+    }),
     ...(text.specs.length > 0 && {
       additionalProperty: text.specs.map((s) => ({ "@type": "PropertyValue", name: s.label, value: s.value })),
     }),
@@ -82,6 +89,23 @@ export const productSchema = (p: StoreProduct, language: Language) => {
       price: p.price.toFixed(2),
       availability: `https://schema.org/${p.inStock ? "InStock" : "OutOfStock"}`,
       itemCondition: "https://schema.org/NewCondition",
+      // Matches the Saudi shipping and return terms in COMMON_FAQ.
+      // The estimate is transit after dispatch, not warehouse handling.
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: "SA" },
+        shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "SAR" },
+        deliveryTime: {
+          "@type": "ShippingDeliveryTime",
+          transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 5, unitCode: "DAY" },
+        },
+      },
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "SA",
+        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+        merchantReturnDays: 30,
+      },
       seller: { "@type": "OnlineStore", "@id": ORG_ID, name: "Seven Green", url: SITE_URL },
     },
   };

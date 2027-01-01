@@ -102,7 +102,7 @@ const HomeBanner = () => {
           <>
             <h1 className="text-4xl md:text-6xl font-black mb-4">SEVEN GREEN</h1>
             <p className="text-lg text-white/90 mb-8">
-              {language === 'ar' ? 'منتجات طبيعية لعناية الشعر' : 'Natural hair care products'}
+              {language === 'ar' ? 'منتجات طبيعية للعناية بالشعر' : 'Natural hair care products'}
             </p>
             <LangLink to="/products">
               <Button size="lg" className="bg-white text-primary hover:bg-white/90 font-bold rounded-full px-8">
