@@ -1,16 +1,15 @@
 import { Link, useLocation } from "react-router-dom";
 import { useLanguage, type Language } from "@/hooks/useLanguage";
-import { localizedPath } from "@/seo/config";
+import { languageLink } from "@/seo/config";
 
 /** Real links (not buttons), so search engines can follow them to the other language. */
 const LanguageSwitcher = () => {
   const { language } = useLanguage();
-  const { pathname, search } = useLocation();
-  const page = pathname.replace(/^\/ar(?=\/|$)/, "") || "/";
+  const { pathname, search, hash } = useLocation();
 
   const item = (lang: Language, label: string, name: string) => (
     <Link
-      to={localizedPath(page, lang) + search}
+      to={languageLink(pathname, search, hash, lang)}
       hrefLang={lang}
       lang={lang}
       aria-label={name}

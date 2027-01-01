@@ -82,7 +82,7 @@ export const productSchema = (p: StoreProduct, language: Language) => {
       price: p.price.toFixed(2),
       availability: `https://schema.org/${p.inStock ? "InStock" : "OutOfStock"}`,
       itemCondition: "https://schema.org/NewCondition",
-      seller: { "@id": ORG_ID },
+      seller: { "@type": "OnlineStore", "@id": ORG_ID, name: "Seven Green", url: SITE_URL },
     },
   };
 };

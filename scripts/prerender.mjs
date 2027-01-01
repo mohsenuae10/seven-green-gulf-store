@@ -171,6 +171,15 @@ for (const [url, { kind, content, path: pagePath, language }] of written) {
     if (head.includes("noindex")) report("is noindex");
     if (count(head, /rel="canonical"/g) !== 1 || !head.includes(`rel="canonical" href="${app.absoluteUrl(pagePath, language)}"`)) report("wrong canonical address");
     if (count(head, /hreflang=/g) !== 3) report("needs three language links");
+    for (const code of ["ar", "en", "x-default"]) {
+      const target = app.absoluteUrl(pagePath, code === "ar" ? "ar" : "en");
+      if (!head.includes(`hreflang="${code}" href="${target}"`) || !known.has(new URL(target).pathname)) {
+        report(`wrong or missing ${code} alternate`);
+      }
+    }
+    if (!head.includes(`<html lang="${language}" dir="${language === "ar" ? "rtl" : "ltr"}"`)) {
+      report("wrong page language or direction");
+    }
   } else if (!head.includes("noindex")) report("must be noindex");
   for (const [, json] of content.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)) JSON.parse(json);
   for (const [, href] of content.matchAll(/<a [^>]*href="(\/[^"#?]*)/g)) {

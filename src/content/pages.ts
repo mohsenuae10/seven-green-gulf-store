@@ -208,15 +208,15 @@ export const INFO_PAGES: Record<string, InfoPageData> = {
 
   benefits: {
     path: "/benefits",
-    updated: UPDATED,
+    updated: "2027-01-01",
     related: ["/how-to-use", "/ingredients", "/reviews", "/products"],
     ar: {
       nav: "الفوائد",
       title: "فوائد صابونة سفن جرين: ماذا تتوقع منها فعلًا؟",
       description: "فوائد صابونة سفن جرين وشامبو سفن جرين كما هي: تنظيف فروة الرأس وتخفيف الدهون ومظهر أخف للشعر، وما الذي لا تفعله.",
-      h1: "فوائد سفن جرين: ماذا تتوقع منها؟",
+      h1: "ما فوائد صابونة سفن جرين للشعر؟",
       intro: [
-        "سفن جرين منتج لغسل الشعر. فائدته الأساسية تنظيف الشعر وفروة الرأس من الدهون والأوساخ وبقايا مستحضرات التصفيف، وهذا يعطي الشعر ملمسًا ومظهرًا أخف بعد الغسل.",
+        "تنظف صابونة سفن جرين الشعر وفروة الرأس من الدهون والأوساخ وبقايا مستحضرات التصفيف. وقد تشعر بأن شعرك أخف بعد غسله. يسهل حمل الصابونة المثلثة في السفر، ويمكنك تركها لتجف على صحن مثقوب بين الاستخدامات.",
       ],
       blocks: [
         {
@@ -247,10 +247,10 @@ export const INFO_PAGES: Record<string, InfoPageData> = {
     en: {
       nav: "Benefits",
       title: "Seven Green Soap Benefits: What to Really Expect",
-      description: "What Seven Green soap and shampoo do: cleanse the scalp, remove excess oil and leave hair feeling lighter. And, just as clearly, what they do not do.",
-      h1: "Seven Green benefits: what to expect",
+      description: "Learn how the Seven Green shampoo bar cleanses the hair and scalp, what the packaging says and what to expect after washing.",
+      h1: "What are the benefits of Seven Green soap for hair?",
       intro: [
-        "Seven Green is a product for washing hair. Its main benefit is cleansing: it removes oil, dirt and styling residue from the hair and scalp, which leaves hair feeling and looking lighter after washing.",
+        "Seven Green soap washes away oil, dirt and styling residue from the hair and scalp. Hair may feel lighter after washing. The triangular shampoo bar is easy to pack for travel. Let it dry on a draining dish between washes.",
       ],
       blocks: [
         {
@@ -606,14 +606,14 @@ export const INFO_PAGES: Record<string, InfoPageData> = {
 
   compare: {
     path: "/compare",
-    updated: UPDATED,
+    updated: "2027-01-01",
     related: ["/how-to-use", "/ingredients", "/reviews", "/products"],
     ar: {
       nav: "صابونة أم شامبو؟",
       title: "صابونة سفن جرين أم الشامبو السائل؟ مقارنة واضحة",
       description: "الفرق بين صابونة سفن جرين الصلبة وشامبو سفن جرين السائل 500 مل: طريقة الاستخدام والسفر والشعر الطويل، وأيهما تختار.",
       h1: "صابونة سفن جرين أم الشامبو السائل؟",
-      intro: ["اختر الصابونة إن كنت تسافر أو تفضل شامبو صلبًا بسعر أقل، واختر الشامبو السائل إن كان شعرك طويلًا أو تستخدمه أكثر من شخص في البيت."],
+      intro: ["يسهل حمل صابونة سفن جرين في السفر لأنها صلبة ولا تنسكب. أما الشامبو السائل فيسهل توزيعه على الشعر الطويل، وتناسب عبوته المزودة بمضخة الاستخدام العائلي."],
       blocks: [
         {
           h2: "جدول المقارنة",
@@ -637,7 +637,7 @@ export const INFO_PAGES: Record<string, InfoPageData> = {
       title: "Seven Green Shampoo Bar vs Liquid Shampoo: Which to Choose",
       description: "The difference between the Seven Green shampoo bar and the 500 ml liquid shampoo: use, travel, long hair, and which one to choose.",
       h1: "Seven Green shampoo bar or liquid shampoo?",
-      intro: ["Choose the bar if you travel or want a solid shampoo at a lower price. Choose the liquid if your hair is long or several people at home will use it."],
+      intro: ["The solid shampoo bar travels well because it cannot spill. The liquid shampoo spreads easily through long hair and comes in a pump bottle that’s convenient for a shared bathroom."],
       blocks: [
         {
           h2: "Side by side",
@@ -730,12 +730,12 @@ export const navLabel = (path: string, language: "ar" | "en"): string => {
 /* ── Home page text ─────────────────────────────────────────────────────── */
 export const HOME = {
   ar: {
-    title: "متجر سفن جرين الرسمي | صابونة وشامبو سفن جرين الأصلي",
+    title: "متجر سفن جرين الرسمي | صابونة الشعر والشامبو السائل",
     description:
-      "متجر سفن جرين الرسمي: اطلب صابونة سفن جرين المثلثة الأصلية والشامبو السائل 500 مل. شامبو بورق السرو الشرقي وعشبة الأوسمان، شحن مجاني ودفع آمن بالبطاقة وآبل باي.",
+      "اطلب صابونة سفن جرين الأصلية للشعر أو شامبو سفن جرين السائل 500 مل من المتجر الرسمي. قارن بين المنتجين وتعرّف على المكونات وطريقة الاستخدام. الشحن مجاني.",
     aboutTitle: "ما هي سفن جرين؟",
     about: [
-      "سفن جرين (Seven Green أو 七绿) اشتهرت بصابونة الشعر الخضراء المثلثة: شامبو صلب يُرغى على الشعر المبلل ويُشطف مثل أي شامبو. يذكر غلافها ورق السرو الشرقي وعشبة الأوسمان، وهما من النباتات المستخدمة تقليديًا في غسل الشعر في آسيا.",
+      "سفن جرين (Seven Green أو 七绿) اشتهرت بصابونة الشعر الخضراء المثلثة. وهي شامبو صلب يُفرك على الشعر المبلل حتى تتكوّن رغوة ثم يُشطف بالماء. يذكر غلافها ورق السرو الشرقي وعشبة الأوسمان، وهما من النباتات المستخدمة تقليديًا في غسل الشعر في آسيا.",
       "يتوفر في المتجر شكلان: الصابونة الصلبة، والشامبو السائل بعبوة 500 مل. كلاهما لتنظيف الشعر وفروة الرأس والعناية اليومية، وليس علاجًا طبيًا لتساقط الشعر.",
     ],
     guides: "أدلة تساعدك قبل الشراء",
@@ -744,7 +744,7 @@ export const HOME = {
   en: {
     title: "Seven Green Official Store | Original Herbal Soap & Shampoo",
     description:
-      "Seven Green official store: order the original triangular Seven Green soap and the 500 ml Seven Green liquid shampoo. Shampoo with Platycladus leaf and usman grass, free shipping, secure payment by card and Apple Pay.",
+      "Shop the original Seven Green shampoo bar and 500 ml liquid shampoo at the official store. Compare ingredients, prices and how to use each. Free shipping.",
     aboutTitle: "What is Seven Green?",
     about: [
       "Seven Green (七绿, SEVENGREEN) is best known for its green, triangular hair soap: a solid shampoo that you lather on wet hair and rinse out like any other shampoo. The box names Platycladus orientalis leaf (Cacumen Biotae) and usman grass, two plants traditionally used for washing hair in Asia.",

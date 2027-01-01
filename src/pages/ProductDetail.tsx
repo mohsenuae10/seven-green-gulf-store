@@ -20,7 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { imageProps } from "@/lib/image";
 import { trackViewContent } from "@/lib/metaPixel";
 import Seo from "@/seo/Seo";
-import { SITE_URL, productIdFromParam, productPath } from "@/seo/config";
+import { SHAMPOO_ID, SOAP_ID, SITE_URL, productIdFromParam, productPath } from "@/seo/config";
 import { breadcrumbSchema, faqSchema, productSchema } from "@/seo/schema";
 
 /** Search results show about 155 characters: cut at a word, never mid-word. */
@@ -28,6 +28,30 @@ const summary = (text: string, max = 155) => {
   const line = text.replace(/\s+/g, " ").trim();
   if (line.length <= max) return line;
   return `${line.slice(0, line.lastIndexOf(" ", max - 1))}…`;
+};
+
+/** Search copy only. The product name, specification and price stay in the catalogue. */
+const searchCopy: Partial<Record<string, Record<"ar" | "en", { title: string; description: string }>>> = {
+  [SOAP_ID]: {
+    ar: {
+      title: "صابونة سفن جرين الأصلية للشعر | شامبو صلب بالأعشاب",
+      description: "تسوّق صابونة سفن جرين الأصلية للشعر من المتجر الرسمي. تعرّف على شكل الصابونة المثلثة وعبوتها وطريقة استخدامها، وقارن سعر القطعة بعروض الكميات.",
+    },
+    en: {
+      title: "Seven Green Soap for Hair | Original Herbal Shampoo Bar",
+      description: "Shop the original Seven Green shampoo bar at the official store. See the green triangular soap, check the packaging and compare single and bundle prices.",
+    },
+  },
+  [SHAMPOO_ID]: {
+    ar: {
+      title: "شامبو سفن جرين السائل 500 مل | السعر وطريقة الاستخدام",
+      description: "تسوّق شامبو سفن جرين السائل في عبوة 500 مل بمضخة من المتجر الرسمي. تعرّف على المكونات وطريقة الاستخدام وقارن بين الشامبو السائل والصابونة الصلبة.",
+    },
+    en: {
+      title: "Seven Green Liquid Shampoo 500 ml | Price and How to Use",
+      description: "Shop Seven Green liquid shampoo in the 500 ml pump bottle at the official store. Check the ingredients and directions, and compare it with the shampoo bar.",
+    },
+  },
 };
 
 const ProductDetail = () => {
@@ -90,6 +114,7 @@ const ProductDetail = () => {
   }
 
   const text = product.text[language];
+  const copy = searchCopy[product.id]?.[language];
   const path = productPath(product.id);
   const image = product.images[0].url;
   const crumbs = [
@@ -112,8 +137,8 @@ const ProductDetail = () => {
   return (
     <>
       <Seo
-        title={isAr ? `${text.name} | السعر والمواصفات وشحن مجاني` : `${text.name} | Price, Details & Free Shipping`}
-        description={summary(text.description)}
+        title={copy?.title ?? (isAr ? `${text.name} | السعر والمواصفات وشحن مجاني` : `${text.name} | Price, Details & Free Shipping`)}
+        description={copy?.description ?? summary(text.description)}
         path={path}
         type="product"
         image={image.startsWith("http") ? image : `${SITE_URL}${image}`}
@@ -166,7 +191,7 @@ const ProductDetail = () => {
             <nav className="mt-12" aria-label={isAr ? "أدلة المنتج" : "Product guides"}>
               <h2 className="text-lg font-bold text-gray-900 mb-3">{isAr ? "اقرأ أيضًا" : "Read next"}</h2>
               <ul className="flex flex-wrap gap-2">
-                {["/how-to-use", "/original-vs-fake", "/ingredients", "/compare"].map((p) => (
+                {["/how-to-use", "/original-vs-fake", "/ingredients", "/benefits", "/compare"].map((p) => (
                   <li key={p}>
                     <LangLink
                       to={p}

@@ -1,4 +1,5 @@
 import React, { useCallback } from 'react';
+import { languageLink } from '@/seo/config';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Language, LanguageContext, translations } from '@/hooks/useLanguage';
 
@@ -17,19 +18,10 @@ const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) => {
   const language: Language = isArabicPath(location.pathname) ? 'ar' : 'en';
 
   const setLanguage = useCallback((lang: Language) => {
-    const current = location.pathname;
-    const search  = location.search;
-
-    if (lang === 'ar' && !isArabicPath(current)) {
-      // en → ar: prepend /ar
-      const arPath = `/ar${current === '/' ? '' : current}`;
-      navigate(arPath + search, { replace: false });
-    } else if (lang === 'en' && isArabicPath(current)) {
-      // ar → en: strip /ar prefix
-      const enPath = current.replace(/^\/ar/, '') || '/';
-      navigate(enPath + search, { replace: false });
+    if (lang !== language) {
+      navigate(languageLink(location.pathname, location.search, location.hash, lang));
     }
-  }, [location, navigate]);
+  }, [language, location, navigate]);
 
   const t = useCallback((key: string): string => {
     return translations[language]?.[key] ?? key;

@@ -18,6 +18,10 @@
     ]
   },
   "redirects": [
+    { "source": "/", "has": [{ "type": "query", "key": "lang", "value": "ar" }], "destination": "/ar", "permanent": true },
+    { "source": "/:page(about|benefits|ingredients|how-to-use|reviews|original-vs-fake|compare|faq|products|privacy)", "has": [{ "type": "query", "key": "lang", "value": "ar" }], "destination": "/ar/:page", "permanent": true },
+    { "source": "/product/:id", "has": [{ "type": "query", "key": "lang", "value": "ar" }], "destination": "/ar/product/:id", "permanent": true },
+    { "source": "/lp/:item(soap|shampoo)", "has": [{ "type": "query", "key": "lang", "value": "ar" }], "destination": "/ar/lp/:item", "permanent": true },
     { "source": "/product/47a281f0-2e17-4e15-831d-df124462c924", "destination": "/product/seven-green-soap", "permanent": true },
     { "source": "/product/6d3e3733-cd60-4b38-b907-a896844f0ed3", "destination": "/product/seven-green-shampoo", "permanent": true },
     { "source": "/ar/product/47a281f0-2e17-4e15-831d-df124462c924", "destination": "/ar/product/seven-green-soap", "permanent": true },

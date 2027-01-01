@@ -30,3 +30,10 @@ export const localizedPath = (path: string, language: Language): string => {
 
 export const absoluteUrl = (path: string, language: Language): string =>
   `${SITE_URL}${localizedPath(path, language)}`;
+
+/** Language is in the path. Keep other query values intact when switching languages. */
+export const languageLink = (pathname: string, search: string, hash: string, language: Language) => {
+  const page = pathname.replace(/^\/ar(?=\/|$)/, "") || "/";
+  const query = search.slice(1).split("&").filter((part) => part && !/^lang(?:=|$)/.test(part)).join("&");
+  return localizedPath(page, language) + (query ? "?" + query : "") + hash;
+};

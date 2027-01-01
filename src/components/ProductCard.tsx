@@ -91,7 +91,7 @@ const ProductCard = ({ id, name, nameEn, price, image, description, stockQuantit
           {!inStock && (
             <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
               <Badge variant="destructive" className="text-sm px-3 py-1">
-                {isAr ? 'نفذت الكمية' : 'Out of Stock'}
+                {isAr ? 'نفدت الكمية' : 'Out of Stock'}
               </Badge>
             </div>
           )}
@@ -162,20 +162,16 @@ const ProductCard = ({ id, name, nameEn, price, image, description, stockQuantit
         {!inStock && (
           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
             <Badge variant="destructive" className="text-sm px-3 py-1">
-              {language === 'ar' ? 'نفذت الكمية' : 'Out of Stock'}
+              {language === 'ar' ? 'نفدت الكمية' : 'Out of Stock'}
             </Badge>
           </div>
         )}
         {/* Quick view overlay */}
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
-          <LangLink
-            to={productPath(id)}
-            className="bg-white text-primary rounded-full px-4 py-1.5 text-sm font-medium flex items-center gap-1.5 shadow"
-            onClick={e => e.stopPropagation()}
-          >
+          <span className="bg-white text-primary rounded-full px-4 py-1.5 text-sm font-medium flex items-center gap-1.5 shadow">
             <Eye className="w-3.5 h-3.5" />
             {language === 'ar' ? 'عرض' : 'View'}
-          </LangLink>
+          </span>
         </div>
       </LangLink>
 
